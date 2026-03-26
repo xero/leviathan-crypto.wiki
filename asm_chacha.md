@@ -414,10 +414,10 @@ dependency on either algorithm implementation.
 
 ---
 
-## Cross-References
-
-- [README.md](./Home) — library documentation index and exports table
-- [architecture.md](./architecture) — module structure, buffer layouts, and build pipeline
-- [chacha20.md](./chacha20) — TypeScript wrapper classes (`ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`)
-- [chacha20_pool.md](./chacha20_pool) — `XChaCha20Poly1305Pool` worker-pool wrapper for parallel encryption
-- [asm_serpent.md](./asm_serpent) — alternative symmetric cipher (Serpent WASM module)
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [architecture.md](./architecture) — module structure, buffer layouts, and build pipeline
+> - [chacha20.md](./chacha20) — TypeScript wrapper classes (`ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`)
+> - [chacha20_pool.md](./chacha20_pool) — `XChaCha20Poly1305Pool` worker-pool wrapper for parallel encryption
+> - [asm_serpent.md](./asm_serpent) — alternative symmetric cipher (Serpent WASM module)

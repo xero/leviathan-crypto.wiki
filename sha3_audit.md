@@ -522,12 +522,12 @@ A cryptanalytic breakthrough against one family does not imply weakness in the o
 
 ---
 
-## Cross-References
-
-- [README.md](./Home)
-- [architecture.md](./architecture)
-- [sha2_audit.md](./sha2_audit) — SHA-2 companion audit (independent construction)
-- [hmac_audit.md](./hmac_audit) — HMAC uses SHA-2 (not SHA-3)
-- [hkdf_audit.md](./hkdf_audit) — HKDF uses SHA-2 (not SHA-3)
-- [serpent_audit.md](./serpent_audit) — Serpent implementation audit
-- [chacha_audit.md](./chacha_audit) — XChaCha20-Poly1305 implementation audit
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [architecture.md](./architecture)
+> - [sha2_audit.md](./sha2_audit) — SHA-2 companion audit (independent construction)
+> - [hmac_audit.md](./hmac_audit) — HMAC uses SHA-2 (not SHA-3)
+> - [hkdf_audit.md](./hkdf_audit) — HKDF uses SHA-2 (not SHA-3)
+> - [serpent_audit.md](./serpent_audit) — Serpent implementation audit
+> - [chacha_audit.md](./chacha_audit) — XChaCha20-Poly1305 implementation audit

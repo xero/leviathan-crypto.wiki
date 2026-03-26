@@ -503,9 +503,9 @@ a margin of **20 rounds** — wider than AES-256's 5-round margin. No practical
 attack on full Serpent-256 is known. A correct 32-round implementation can be
 considered cryptographically secure for all foreseeable use cases.
 
-## Cross-References
-
-- [serpent_audit.md](./serpent_audit) — security audit results: algorithm correctness verification and side-channel analysis
-- [serpent.md](./serpent) — TypeScript API for Serpent-256 (SerpentSeal, SerpentStream, raw modes)
-- [asm_serpent.md](./asm_serpent) — WASM implementation: bitslice S-boxes, key schedule, CTR/CBC in AssemblyScript
-- [README.md](./Home) — library documentation index and quick-start guide
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [serpent_audit.md](./serpent_audit) — security audit results: algorithm correctness verification and side-channel analysis
+> - [serpent.md](./serpent) — TypeScript API for Serpent-256 (SerpentSeal, SerpentStream, raw modes)
+> - [asm_serpent.md](./asm_serpent) — WASM implementation: bitslice S-boxes, key schedule, CTR/CBC in AssemblyScript

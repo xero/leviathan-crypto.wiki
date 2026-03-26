@@ -413,11 +413,11 @@ serpent_unrolled.ts
 > was called successfully and the block buffers contain valid data. The TypeScript
 > wrapper enforces these preconditions.
 
-## Cross-References
-
-- [serpent.md](./serpent) — TypeScript wrapper classes (`Serpent`, `SerpentCbc`, `SerpentCtr`, `SerpentSeal`, `SerpentStream`)
-- [serpent_reference.md](./serpent_reference) — algorithm specification, S-box tables, linear transform, and known attacks
-- [serpent_audit.md](./serpent_audit) — security audit results (algorithm correctness, side-channel analysis)
-- [asm_sha2.md](./asm_sha2) — SHA-2 WASM module (used together with Serpent via Fortuna CSPRNG)
-- [README.md](./Home) — library documentation index and exports table
-- [architecture.md](./architecture) — module structure, buffer layouts, and build pipeline
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [serpent.md](./serpent) — TypeScript wrapper classes (`Serpent`, `SerpentCbc`, `SerpentCtr`, `SerpentSeal`, `SerpentStream`)
+> - [serpent_reference.md](./serpent_reference) — algorithm specification, S-box tables, linear transform, and known attacks
+> - [serpent_audit.md](./serpent_audit) — security audit results (algorithm correctness, side-channel analysis)
+> - [asm_sha2.md](./asm_sha2) — SHA-2 WASM module (used together with Serpent via Fortuna CSPRNG)
+> - [architecture.md](./architecture) — module structure, buffer layouts, and build pipeline

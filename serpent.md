@@ -900,15 +900,15 @@ cipher.dispose();
 
 ---
 
-## Cross-References
-
-- [README.md](./Home) — library documentation index and exports table
-- [architecture.md](./architecture) — module structure, buffer layouts, and build pipeline
-- [asm_serpent.md](./asm_serpent) — WASM implementation details and buffer layout
-- [serpent_reference.md](./serpent_reference) — algorithm specification, S-boxes, linear transform, and known attacks
-- [serpent_audit.md](./serpent_audit) — security audit findings (correctness, side-channel analysis)
-- [chacha20.md](./chacha20) — XChaCha20Poly1305 authenticated encryption (alternative AEAD)
-- [sha2.md](./sha2) — HMAC-SHA256 and HKDF used internally by SerpentSeal and SerpentStream
-- [types.md](./types) — `Blockcipher`, `Streamcipher`, and `AEAD` interfaces implemented by Serpent classes
-- [utils.md](./utils) — `constantTimeEqual`, `wipe`, `randomBytes` used by Serpent wrappers
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [architecture.md](./architecture) — module structure, buffer layouts, and build pipeline
+> - [asm_serpent.md](./asm_serpent) — WASM implementation details and buffer layout
+> - [serpent_reference.md](./serpent_reference) — algorithm specification, S-boxes, linear transform, and known attacks
+> - [serpent_audit.md](./serpent_audit) — security audit findings (correctness, side-channel analysis)
+> - [chacha20.md](./chacha20) — XChaCha20Poly1305 authenticated encryption (alternative AEAD)
+> - [sha2.md](./sha2) — HMAC-SHA256 and HKDF used internally by SerpentSeal and SerpentStream
+> - [types.md](./types) — `Blockcipher`, `Streamcipher`, and `AEAD` interfaces implemented by Serpent classes
+> - [utils.md](./utils) — `constantTimeEqual`, `wipe`, `randomBytes` used by Serpent wrappers
 

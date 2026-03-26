@@ -300,9 +300,9 @@ if (!isInitialized('sha2')) {
 
 ---
 
-## Cross-References
-
-- [README.md](./Home) — package overview and quick-start guide
-- [loader.md](./loader) — WASM binary loading strategies (internal details)
-- [architecture.md](./architecture) — architecture overview, module structure, and build pipeline
-- [wasm.md](./wasm) — WebAssembly primer: modules, instances, memory, and the init gate
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [loader.md](./loader) — WASM binary loading strategies (internal details)
+> - [architecture.md](./architecture) — architecture overview, module structure, and build pipeline
+> - [wasm.md](./wasm) — WebAssembly primer: modules, instances, memory, and the init gate

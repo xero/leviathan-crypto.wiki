@@ -638,15 +638,15 @@ The SSL/TLS vulnerability arises because the MAC covers the plaintext (MAC-then-
 
 ---
 
-## Cross-References
-
-- [README.md](./Home) — library documentation index
-- [architecture.md](./architecture) — module structure, buffer layouts
-- [sha2_audit.md](./sha2_audit) — SHA-256 / SHA-512 / SHA-384 implementation audit
-- [sha3_audit.md](./sha3_audit) — SHA-3 / Keccak implementation audit
-- [hmac_audit.md](./hmac_audit) — HMAC-SHA256 audit (used in SerpentStream)
-- [hkdf_audit.md](./hkdf_audit) — HKDF-SHA256 audit (used in SerpentStream)
-- [chacha_audit.md](./chacha_audit) — XChaCha20-Poly1305 implementation audit
-- [serpent.md](./serpent) — TypeScript API for Serpent-256
-- [asm_serpent.md](./asm_serpent) — WASM implementation details
-- [serpent_reference.md](./serpent_reference) — algorithm specification and known attacks
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [architecture.md](./architecture) — module structure, buffer layouts
+> - [sha2_audit.md](./sha2_audit) — SHA-256 / SHA-512 / SHA-384 implementation audit
+> - [sha3_audit.md](./sha3_audit) — SHA-3 / Keccak implementation audit
+> - [hmac_audit.md](./hmac_audit) — HMAC-SHA256 audit (used in SerpentStream)
+> - [hkdf_audit.md](./hkdf_audit) — HKDF-SHA256 audit (used in SerpentStream)
+> - [chacha_audit.md](./chacha_audit) — XChaCha20-Poly1305 implementation audit
+> - [serpent.md](./serpent) — TypeScript API for Serpent-256
+> - [asm_serpent.md](./asm_serpent) — WASM implementation details
+> - [serpent_reference.md](./serpent_reference) — algorithm specification and known attacks

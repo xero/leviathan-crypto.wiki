@@ -782,18 +782,18 @@ They are the immutable truth, and must never be modified to make tests pass.
 
 ---
 
-## Cross-References
-
-- [README.md](./Home) — library documentation index, exports table, and quick-start examples
-- [test-suite.md](./test-suite) — testing methodology, vector corpus, and gate discipline
-- [init.md](./init) — `init()` API, three loading modes, and idempotent behavior
-- [loader.md](./loader) — internal WASM binary loading strategies (embedded, streaming, manual)
-- [wasm.md](./wasm) — WebAssembly primer: modules, instances, memory, and the init gate
-- [types.md](./types) — public TypeScript interfaces (`Hash`, `KeyedHash`, `Blockcipher`, `Streamcipher`, `AEAD`)
-- [utils.md](./utils) — encoding helpers, `constantTimeEqual`, `wipe`, `randomBytes`
-- [serpent.md](./serpent) — Serpent-256 TypeScript API (SerpentSeal, SerpentStream, raw modes)
-- [chacha20.md](./chacha20) — ChaCha20/Poly1305 TypeScript API and XChaCha20-Poly1305 AEAD
-- [sha2.md](./sha2) — SHA-2 hashes, HMAC, and HKDF TypeScript API
-- [sha3.md](./sha3) — SHA-3 hashes and SHAKE XOFs TypeScript API
-- [fortuna.md](./fortuna) — Fortuna CSPRNG with forward secrecy and entropy pooling
-- [argon2id.md](./argon2id) — Argon2id password hashing and key derivation
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [test-suite.md](./test-suite) — testing methodology, vector corpus, and gate discipline
+> - [init.md](./init) — `init()` API, three loading modes, and idempotent behavior
+> - [loader.md](./loader) — internal WASM binary loading strategies (embedded, streaming, manual)
+> - [wasm.md](./wasm) — WebAssembly primer: modules, instances, memory, and the init gate
+> - [types.md](./types) — public TypeScript interfaces (`Hash`, `KeyedHash`, `Blockcipher`, `Streamcipher`, `AEAD`)
+> - [utils.md](./utils) — encoding helpers, `constantTimeEqual`, `wipe`, `randomBytes`
+> - [serpent.md](./serpent) — Serpent-256 TypeScript API (SerpentSeal, SerpentStream, raw modes)
+> - [chacha20.md](./chacha20) — ChaCha20/Poly1305 TypeScript API and XChaCha20-Poly1305 AEAD
+> - [sha2.md](./sha2) — SHA-2 hashes, HMAC, and HKDF TypeScript API
+> - [sha3.md](./sha3) — SHA-3 hashes and SHAKE XOFs TypeScript API
+> - [fortuna.md](./fortuna) — Fortuna CSPRNG with forward secrecy and entropy pooling
+> - [argon2id.md](./argon2id) — Argon2id password hashing and key derivation

@@ -144,14 +144,14 @@
 > format stability, not proof of correctness against an external reference. Generation
 > scripts are kept in the repo so derivations can be audited or reproduced.
 
-## Cross-References
-
-- [README.md](./Home) — documentation index and quick-start guide
-- [architecture.md](./architecture) — library architecture, module structure, and correctness contracts
-- [serpent.md](./serpent) — Serpent-256 TypeScript API (tested primitives)
-- [chacha20.md](./chacha20) — ChaCha20/Poly1305 TypeScript API (tested primitives)
-- [sha2.md](./sha2) — SHA-2/HMAC/HKDF TypeScript API (tested primitives)
-- [sha3.md](./sha3) — SHA-3/SHAKE TypeScript API (tested primitives)
-- [fortuna.md](./fortuna) — Fortuna CSPRNG (tested primitive)
-- [utils.md](./utils) — encoding utilities and `constantTimeEqual` (tested primitives)
-- [types.md](./types) — public interfaces verified by the test suite
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [architecture.md](./architecture) — library architecture, module structure, and correctness contracts
+> - [serpent.md](./serpent) — Serpent-256 TypeScript API (tested primitives)
+> - [chacha20.md](./chacha20) — ChaCha20/Poly1305 TypeScript API (tested primitives)
+> - [sha2.md](./sha2) — SHA-2/HMAC/HKDF TypeScript API (tested primitives)
+> - [sha3.md](./sha3) — SHA-3/SHAKE TypeScript API (tested primitives)
+> - [fortuna.md](./fortuna) — Fortuna CSPRNG (tested primitive)
+> - [utils.md](./utils) — encoding utilities and `constantTimeEqual` (tested primitives)
+> - [types.md](./types) — public interfaces verified by the test suite

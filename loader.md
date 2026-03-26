@@ -198,9 +198,9 @@ unexpected allocations and makes the memory layout predictable and auditable.
 
 ---
 
-## Cross-References
-
-- [README.md](./Home) — package overview and quick-start guide
-- [architecture.md](./architecture) — architecture overview and build pipeline
-- [init.md](./init) — the public `init()` API that uses this loader
-- [wasm.md](./wasm) — WebAssembly primer: modules, instances, and memory model
+> ## Cross-References
+>
+> - [README.md](./Home) — project overview and quick-start guide
+> - [architecture.md](./architecture) — architecture overview and build pipeline
+> - [init.md](./init) — the public `init()` API that uses this loader
+> - [wasm.md](./wasm) — WebAssembly primer: modules, instances, and memory model
