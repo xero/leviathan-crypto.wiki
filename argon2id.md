@@ -287,4 +287,4 @@ xc2.dispose();
 > - [serpent.md](./serpent) — SerpentSeal: Serpent-256 authenticated encryption (pairs with Argon2id-derived keys)
 > - [chacha20.md](./chacha20) — XChaCha20Poly1305: ChaCha20 authenticated encryption (pairs with Argon2id-derived keys)
 > - [utils.md](./utils) — `randomBytes` for generating salts, `constantTimeEqual` for hash verification
-> - [architecture.md](./architecture) — library architecture and design decisions
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline

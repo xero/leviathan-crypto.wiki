@@ -316,7 +316,7 @@ Each chunk gets independent encryption and MAC keys derived from `(masterKey, st
 > ## Cross-References
 >
 > - [README.md](./Home) — project overview and quick-start guide
-> - [architecture.md](./architecture)
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha2_audit.md](./sha2_audit) — SHA-256 implementation audit (HMAC builds on SHA-256)
 > - [hkdf_audit.md](./hkdf_audit) — HKDF builds on HMAC-SHA256
 > - [serpent_audit.md](./serpent_audit) — HMAC-SHA256 used in SerpentStream [§2.4](./serpent_audit#24-serpentstream-encrypt-then-mac-and-the-cryptographic-doom-principle)

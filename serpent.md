@@ -903,7 +903,7 @@ cipher.dispose();
 > ## Cross-References
 >
 > - [README.md](./Home) — project overview and quick-start guide
-> - [architecture.md](./architecture) — module structure, buffer layouts, and build pipeline
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [asm_serpent.md](./asm_serpent) — WASM implementation details and buffer layout
 > - [serpent_reference.md](./serpent_reference) — algorithm specification, S-boxes, linear transform, and known attacks
 > - [serpent_audit.md](./serpent_audit) — security audit findings (correctness, side-channel analysis)

@@ -147,7 +147,7 @@
 > ## Cross-References
 >
 > - [README.md](./Home) — project overview and quick-start guide
-> - [architecture.md](./architecture) — library architecture, module structure, and correctness contracts
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [serpent.md](./serpent) — Serpent-256 TypeScript API (tested primitives)
 > - [chacha20.md](./chacha20) — ChaCha20/Poly1305 TypeScript API (tested primitives)
 > - [sha2.md](./sha2) — SHA-2/HMAC/HKDF TypeScript API (tested primitives)

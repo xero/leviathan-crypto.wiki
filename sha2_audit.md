@@ -534,7 +534,7 @@ A comprehensive search of the codebase identified all SHA-2 usage outside the co
 > ## Cross-References
 >
 > - [README.md](./Home) — project overview and quick-start guide
-> - [architecture.md](./architecture)
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha3_audit.md](./sha3_audit) — SHA-3 companion audit (independent construction)
 > - [hmac_audit.md](./hmac_audit) — HMAC-SHA256 builds on SHA-256
 > - [hkdf_audit.md](./hkdf_audit) — HKDF-SHA256 builds on HMAC-SHA256

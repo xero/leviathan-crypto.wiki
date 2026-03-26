@@ -506,4 +506,4 @@ absorbs zero bytes and then squeezes.
 > - [asm_sha3.md](./asm_sha3): WASM implementation details (buffer layout, Keccak internals, variant parameters)
 > - [sha2.md](./sha2): Alternative: SHA-2 family (SHA-256, SHA-384, SHA-512) and HMAC
 > - [utils.md](./utils): Encoding utilities: `bytesToHex`, `hexToBytes`, `utf8ToBytes`
-> - [architecture.md](./architecture): Library architecture and `init()` API
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline

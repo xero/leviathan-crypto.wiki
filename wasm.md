@@ -186,8 +186,7 @@ See [init.md](./init) for the full API.
 > ## Cross-References
 >
 > - [README.md](./Home) — project overview and quick-start guide
-> - [architecture.md](./architecture) — module structure, buffer layouts,
->   security rationale
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [init.md](./init) — `init()` API and the three loading modes
 > - [loader.md](./loader) — how WASM binaries are loaded and instantiated
 > - [chacha20_pool.md](./chacha20_pool) — example of one compiled module

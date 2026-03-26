@@ -95,4 +95,4 @@ Source: [logo.svg](./logo.svg)
 > ## Cross-References
 >
 > - [README.md](./Home) — project overview and quick-start guide
-> - [architecture.md](./architecture) — library architecture (ASCII art header convention for source files)
+> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
