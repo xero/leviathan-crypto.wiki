@@ -34,6 +34,7 @@
 ## Auxiliary
 - [Library Architecture](architecture)
 - [Test suite & vector corpus](test-suite)
+- [Security Policy](security_policy)
 - [Serpent algorithm reference](serpent_reference)
 - [Demos](https://github.com/xero/leviathan-demos)
 - [WASM primer](wasm)
