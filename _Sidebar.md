@@ -35,6 +35,7 @@
 - [Library Architecture](architecture)
 - [Test suite & vector corpus](test-suite)
 - [Serpent algorithm reference](serpent_reference)
+-[Demos](https://Leviathan.3xi.club)
 - [WASM primer](wasm)
 - [Argon2id](argon2id)
 - [Project branding guide](branding)
