@@ -95,7 +95,7 @@ For more: streaming, chunking, hashing, key derivation, and both ciphers: see th
 
 | Module | Description |
 |--------|-------------|
-| [utils.md](./utils) | Encoding helpers, `constantTimeEqual`, `wipe`, `randomBytes` **_no `init()` required_** |
+| [utils.md](./utils) | Encoding helpers, `constantTimeEqual`, `wipe`, `randomBytes` _no `init()` required_ |
 | [types.md](./types) | TypeScript interfaces: `Hash`, `KeyedHash`, `Blockcipher`, `Streamcipher`, `AEAD` |
 
 ### Internal
