@@ -117,16 +117,12 @@ For more: streaming, chunking, hashing, key derivation, and both ciphers: see th
 | [argon2id.md](./argon2id) | Key derivation and password hashing with Argon2id alongside Leviathan primitives |
 | [branding.md](./branding) | Project artwork and branding materials |
 
----
-
 ## Performance
 
 | Document | Description |
 |----------|-------------|
 | [serpent_simd_bench.md](./serpent_simd_bench) | Serpent-256 SIMD benchmark results: CTR and CBC-decrypt inter-block 4-wide, scalar vs SIMD across V8, SpiderMonkey, and JSC |
 | [chacha_simd_bench.md](./chacha_simd_bench) | ChaCha20 SIMD benchmark results: 4-wide inter-block parallelism, scalar vs SIMD across V8, SpiderMonkey, and JSC. Includes documented negative result for intra-block approach |
-
----
 
 ## Algorithm Correctness and Verifications
 
