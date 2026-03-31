@@ -131,7 +131,7 @@ memory layout without requiring C, C++, or Rust.
 
 In this project, a **thunk** is a base64-encoded WASM binary embedded directly
 within a TypeScript file. The files in `src/ts/embedded/`
-(such as chacha.ts and serpent.ts) each export a single constant:
+(such as chacha20.ts and serpent.ts) each export a single constant:
 
 ```typescript
 export const WASM_BASE64 = 'AGFzbQEAAAAB...'
@@ -185,7 +185,7 @@ See [init.md](./init) for the full API.
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [init.md](./init) — `init()` API and the three loading modes
 > - [loader.md](./loader) — how WASM binaries are loaded and instantiated

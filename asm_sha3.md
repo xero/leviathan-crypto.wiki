@@ -300,7 +300,7 @@ TypeScript wrapper, but callers working directly with the WASM exports must obse
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha3.md](./sha3) — TypeScript wrapper classes (SHA3_224, SHA3_256, SHA3_384, SHA3_512, SHAKE128, SHAKE256)
 > - [asm_sha2.md](./asm_sha2) — alternative hash family (SHA-2/HMAC WASM module)

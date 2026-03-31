@@ -284,7 +284,7 @@ console.log(combined.length) // 32
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [serpent.md](./serpent) — Serpent modes consume keys from `randomBytes`; wrappers use `wipe` and `constantTimeEqual`
 > - [chacha20.md](./chacha20) — ChaCha20/Poly1305 classes use `randomBytes` for nonce generation

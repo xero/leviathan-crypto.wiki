@@ -502,7 +502,7 @@ absorbs zero bytes and then squeezes.
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [asm_sha3.md](./asm_sha3): WASM implementation details (buffer layout, Keccak internals, variant parameters)
 > - [sha2.md](./sha2): Alternative: SHA-2 family (SHA-256, SHA-384, SHA-512) and HMAC
 > - [utils.md](./utils): Encoding utilities: `bytesToHex`, `hexToBytes`, `utf8ToBytes`

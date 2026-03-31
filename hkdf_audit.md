@@ -378,7 +378,7 @@ The `info` field is always unique per chunk (due to the chunkIndex counter), so 
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha2_audit.md](./sha2_audit) — SHA-256 implementation audit
 > - [hmac_audit.md](./hmac_audit) — HMAC-SHA256 audit (HKDF builds on HMAC)

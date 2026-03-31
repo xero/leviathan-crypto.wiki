@@ -188,7 +188,7 @@ function cleanup(ctx: EncryptionContext): void {
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [utils.md](./utils) — encoding utilities and `constantTimeEqual` for verifying MACs from `KeyedHash`
 > - [serpent.md](./serpent) — Serpent classes implement `Blockcipher`, `Streamcipher`, and `AEAD`

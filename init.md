@@ -97,7 +97,7 @@ Optional configuration object. Which fields are required depends on the mode:
 > `init()` is no longer exported from `init.ts`. It is defined in the
 > root barrel (`src/ts/index.ts`) and dispatches to each module's own init
 > function (`serpentInit`, `chacha20Init`, `sha2Init`, `sha3Init`).
-> See [README.md](./Home) for details.
+> See [README.md](./index) for details.
 
 The public `init()` signature is unchanged:
 
@@ -302,7 +302,7 @@ if (!isInitialized('sha2')) {
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [loader.md](./loader) — WASM binary loading strategies (internal details)
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [wasm.md](./wasm) — WebAssembly primer: modules, instances, memory, and the init gate

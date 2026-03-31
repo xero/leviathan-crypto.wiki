@@ -640,7 +640,7 @@ The SSL/TLS vulnerability arises because the MAC covers the plaintext (MAC-then-
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha2_audit.md](./sha2_audit) — SHA-256 / SHA-512 / SHA-384 implementation audit
 > - [sha3_audit.md](./sha3_audit) — SHA-3 / Keccak implementation audit

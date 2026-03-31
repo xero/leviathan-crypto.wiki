@@ -4,6 +4,7 @@
 
 ## Getting Started
 - [Examples](examples)
+- [CDN Usage](cdn)
 - [All Exports](exports)
 - [`init()` API](init)
 - [Subpath inits](init#initmodules-mode-opts--public-api-exported-from-root-barrel)
@@ -14,7 +15,7 @@
 
 ### Symmetric Ciphers
 - Serpent-256 [TypeScript](serpent) | [WASM](asm_serpent)
-	- `SerpentSeal`, `SerpentStream`, `SerpentStreamPool`, `SerpentStreamSealer`, `SerpentStreamOpener`, `SerpentStreamEncoder`, `SerpentStreamDecoder`, `Serpent`, `SerpentCtr`, `SerpentCbc`
+	- `SerpentSeal`, `SerpentStream`, `SerpentStreamPool`, `SerpentStreamSealer`, `SerpentStreamOpener`, `Serpent`, `SerpentCtr`, `SerpentCbc`
 - ChaCha20 [TypeScript](chacha20) | [WASM](asm_chacha) | [Pool](chacha20_pool)
 	- `ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`, `XChaCha20Poly1305Pool`
 
@@ -40,6 +41,8 @@
 - [WASM primer](wasm)
 - [Argon2id](argon2id)
 - [Project branding guide](branding)
+- [Serpent SIMD benchmarks](serpent_simd_bench)
+- [ChaCha20 SIMD benchmarks](chacha_simd_bench)
 
 ## Algorithm Correctness
 - [Serpent-256 audit](serpent_audit)
@@ -48,4 +51,3 @@
 - [SHA-3 / Keccak audit](sha3_audit)
 - [HMAC-SHA256 audit](hmac_audit)
 - [HKDF-SHA256 audit](hkdf_audit)
-

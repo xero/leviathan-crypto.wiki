@@ -509,7 +509,7 @@ serpent_unrolled.ts     serpent_simd.ts
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [serpent.md](./serpent) — TypeScript wrapper classes (`Serpent`, `SerpentCbc`, `SerpentCtr`, `SerpentSeal`, `SerpentStream`)
 > - [serpent_reference.md](./serpent_reference) — algorithm specification, S-box tables, linear transform, and known attacks
 > - [serpent_audit.md](./serpent_audit) — security audit results (algorithm correctness, side-channel analysis)

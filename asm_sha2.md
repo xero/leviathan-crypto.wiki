@@ -539,7 +539,7 @@ implementation and the TypeScript wrapper:
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha2.md](./sha2) — TypeScript wrapper classes (SHA256, SHA384, SHA512, HMAC_SHA256, HMAC_SHA512, HMAC_SHA384, HKDF)
 > - [asm_sha3.md](./asm_sha3) — alternative hash family (SHA-3/SHAKE WASM module)

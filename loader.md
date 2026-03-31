@@ -174,7 +174,7 @@ modules.
 | Module      | Thunk defined in              | Embedded file path         |
 |-------------|-------------------------------|----------------------------|
 | `serpent`   | `serpent/index.ts`            | `./embedded/serpent.js`    |
-| `chacha20`  | `chacha20/index.ts`           | `./embedded/chacha.js`     |
+| `chacha20`  | `chacha20/index.ts`           | `./embedded/chacha20.js`   |
 | `sha2`      | `sha2/index.ts`               | `./embedded/sha2.js`       |
 | `sha3`      | `sha3/index.ts`               | `./embedded/sha3.js`       |
 
@@ -200,7 +200,7 @@ unexpected allocations and makes the memory layout predictable and auditable.
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [init.md](./init) — the public `init()` API that uses this loader
 > - [wasm.md](./wasm) — WebAssembly primer: modules, instances, and memory model

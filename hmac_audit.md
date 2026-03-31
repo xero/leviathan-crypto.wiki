@@ -315,7 +315,7 @@ Each chunk gets independent encryption and MAC keys derived from `(masterKey, st
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha2_audit.md](./sha2_audit) — SHA-256 implementation audit (HMAC builds on SHA-256)
 > - [hkdf_audit.md](./hkdf_audit) — HKDF builds on HMAC-SHA256

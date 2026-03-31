@@ -524,7 +524,7 @@ A cryptanalytic breakthrough against one family does not imply weakness in the o
 
 > ## Cross-References
 >
-> - [README.md](./Home) — project overview and quick-start guide
+> - [README.md](./index) — project overview and quick-start guide
 > - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [sha2_audit.md](./sha2_audit) — SHA-2 companion audit (independent construction)
 > - [hmac_audit.md](./hmac_audit) — HMAC uses SHA-2 (not SHA-3)
