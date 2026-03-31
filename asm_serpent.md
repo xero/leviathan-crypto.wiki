@@ -2,6 +2,8 @@
 
 > [!NOTE]
 > Serpent-256 WASM module (AssemblyScript -> `serpent.wasm`)
+>
+> See [Serpent implementation audit](./serpent_audit) for algorithm correctness verifications.
 
 ## Overview
 
@@ -509,9 +511,9 @@ serpent_unrolled.ts     serpent_simd.ts
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [serpent.md](./serpent) — TypeScript wrapper classes (`Serpent`, `SerpentCbc`, `SerpentCtr`, `SerpentSeal`, `SerpentStream`)
-> - [serpent_reference.md](./serpent_reference) — algorithm specification, S-box tables, linear transform, and known attacks
-> - [serpent_audit.md](./serpent_audit) — security audit results (algorithm correctness, side-channel analysis)
-> - [asm_sha2.md](./asm_sha2) — SHA-2 WASM module (used together with Serpent via Fortuna CSPRNG)
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [index](./index) — Project Documentation index
+> - [serpent](./serpent) — TypeScript wrapper classes (`Serpent`, `SerpentCbc`, `SerpentCtr`, `SerpentSeal`, `SerpentStream`)
+> - [serpent_reference](./serpent_reference) — algorithm specification, S-box tables, linear transform, and known attacks
+> - [serpent_audit](./serpent_audit) — security audit results (algorithm correctness, side-channel analysis)
+> - [asm_sha2](./asm_sha2) — SHA-2 WASM module (used together with Serpent via Fortuna CSPRNG)
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline

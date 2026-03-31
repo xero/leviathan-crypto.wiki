@@ -185,9 +185,10 @@ See [init.md](./init) for the full API.
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [init.md](./init) — `init()` API and the three loading modes
-> - [loader.md](./loader) — how WASM binaries are loaded and instantiated
-> - [chacha20_pool.md](./chacha20_pool) — example of one compiled module
->   spawning many instances across workers
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [serpent_simd_bench](./serpent_simd_bench) Serpent-256 SIMD benchmark results: CTR and CBC-decrypt inter-block 4-wide, scalar vs SIMD across V8, SpiderMonkey, and JSC
+> - [chacha_simd_bench](./chacha_simd_bench) ChaCha20 SIMD benchmark results: 4-wide inter-block parallelism, scalar vs SIMD across V8, SpiderMonkey, and JSC. Includes documented negative result for intra-block approach
+> - [init](./init) — `init()` API and the three loading modes
+> - [loader](./loader) — how WASM binaries are loaded and instantiated
+> - [chacha20_pool](./chacha20_pool) — example of one compiled module spawning many instances across workers

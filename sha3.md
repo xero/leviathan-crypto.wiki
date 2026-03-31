@@ -2,6 +2,8 @@
 
 > [!NOTE]
 > SHA-3 hash functions and SHAKE XOFs (TypeScript API)
+>
+> See [SHA-3 implementation audit](./sha3_audit) for algorithm correctness verifications.
 
 ## Overview
 
@@ -502,8 +504,9 @@ absorbs zero bytes and then squeezes.
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [asm_sha3.md](./asm_sha3): WASM implementation details (buffer layout, Keccak internals, variant parameters)
-> - [sha2.md](./sha2): Alternative: SHA-2 family (SHA-256, SHA-384, SHA-512) and HMAC
-> - [utils.md](./utils): Encoding utilities: `bytesToHex`, `hexToBytes`, `utf8ToBytes`
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [index](./index) — Project Documentation index
+> - [asm_sha3](./asm_sha3): WASM implementation details (buffer layout, Keccak internals, variant parameters)
+> - [sha2](./sha2): Alternative: SHA-2 family (SHA-256, SHA-384, SHA-512) and HMAC
+> - [utils](./utils): Encoding utilities: `bytesToHex`, `hexToBytes`, `utf8ToBytes`
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [sha3_audit.md](./sha3_audit) — SHA-3 / Keccak implementation audit

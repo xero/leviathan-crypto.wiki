@@ -284,11 +284,11 @@ console.log(combined.length) // 32
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [serpent.md](./serpent) — Serpent modes consume keys from `randomBytes`; wrappers use `wipe` and `constantTimeEqual`
-> - [chacha20.md](./chacha20) — ChaCha20/Poly1305 classes use `randomBytes` for nonce generation
-> - [sha2.md](./sha2) — SHA-2 and HMAC classes; output often converted with `bytesToHex`
-> - [sha3.md](./sha3) — SHA-3 and SHAKE classes; output often converted with `bytesToHex`
-> - [types.md](./types) — public interfaces whose implementations rely on these utilities
-> - [test-suite.md](./test-suite) — test suite structure and vector corpus
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [serpent](./serpent) — Serpent modes consume keys from `randomBytes`; wrappers use `wipe` and `constantTimeEqual`
+> - [chacha20](./chacha20) — ChaCha20/Poly1305 classes use `randomBytes` for nonce generation
+> - [sha2](./sha2) — SHA-2 and HMAC classes; output often converted with `bytesToHex`
+> - [sha3](./sha3) — SHA-3 and SHAKE classes; output often converted with `bytesToHex`
+> - [types](./types) — public interfaces whose implementations rely on these utilities
+> - [test-suite](./test-suite) — test suite structure and vector corpus

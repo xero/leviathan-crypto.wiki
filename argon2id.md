@@ -282,9 +282,9 @@ xc2.dispose();
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [sha2.md](./sha2) — HKDF-SHA256 for key expansion from Argon2id root keys
-> - [serpent.md](./serpent) — SerpentSeal: Serpent-256 authenticated encryption (pairs with Argon2id-derived keys)
-> - [chacha20.md](./chacha20) — XChaCha20Poly1305: ChaCha20 authenticated encryption (pairs with Argon2id-derived keys)
-> - [utils.md](./utils) — `randomBytes` for generating salts, `constantTimeEqual` for hash verification
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [index](./index) — Project Documentation index
+> - [sha2](./sha2) — HKDF-SHA256 for key expansion from Argon2id root keys
+> - [serpent](./serpent) — SerpentSeal: Serpent-256 authenticated encryption (pairs with Argon2id-derived keys)
+> - [chacha20](./chacha20) — XChaCha20Poly1305: ChaCha20 authenticated encryption (pairs with Argon2id-derived keys)
+> - [utils](./utils) — `randomBytes` for generating salts, `constantTimeEqual` for hash verification
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline

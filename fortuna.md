@@ -313,10 +313,10 @@ to read the spec:
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [serpent.md](./serpent): Serpent-256 TypeScript API (Fortuna uses Serpent ECB internally)
-> - [sha2.md](./sha2): SHA-256 TypeScript API (Fortuna uses SHA-256 for entropy accumulation)
-> - [asm_serpent.md](./asm_serpent): Serpent-256 WASM implementation details
-> - [asm_sha2.md](./asm_sha2): SHA-256 WASM implementation details
-> - [utils.md](./utils): `randomBytes()` for simpler random generation needs
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [serpent](./serpent): Serpent-256 TypeScript API (Fortuna uses Serpent ECB internally)
+> - [sha2](./sha2): SHA-256 TypeScript API (Fortuna uses SHA-256 for entropy accumulation)
+> - [asm_serpent](./asm_serpent): Serpent-256 WASM implementation details
+> - [asm_sha2](./asm_sha2): SHA-256 WASM implementation details
+> - [utils](./utils): `randomBytes()` for simpler random generation needs

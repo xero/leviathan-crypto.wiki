@@ -188,11 +188,11 @@ function cleanup(ctx: EncryptionContext): void {
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [utils.md](./utils) — encoding utilities and `constantTimeEqual` for verifying MACs from `KeyedHash`
-> - [serpent.md](./serpent) — Serpent classes implement `Blockcipher`, `Streamcipher`, and `AEAD`
-> - [chacha20.md](./chacha20) — ChaCha20/Poly1305 classes implement `Streamcipher` and `AEAD`
-> - [sha2.md](./sha2) — SHA-2 classes implement `Hash`; HMAC classes implement `KeyedHash`
-> - [sha3.md](./sha3) — SHA-3 classes implement `Hash`; SHAKE classes extend with XOF API
-> - [test-suite.md](./test-suite) — test suite structure and vector corpus
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [utils](./utils) — encoding utilities and `constantTimeEqual` for verifying MACs from `KeyedHash`
+> - [serpent](./serpent) — Serpent classes implement `Blockcipher`, `Streamcipher`, and `AEAD`
+> - [chacha20](./chacha20) — ChaCha20/Poly1305 classes implement `Streamcipher` and `AEAD`
+> - [sha2](./sha2) — SHA-2 classes implement `Hash`; HMAC classes implement `KeyedHash`
+> - [sha3](./sha3) — SHA-3 classes implement `Hash`; SHAKE classes extend with XOF API
+> - [test-suite](./test-suite) — test suite structure and vector corpus

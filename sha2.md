@@ -3,6 +3,8 @@
 > [!NOTE]
 > Cryptographic hashing and message authentication using SHA-256, SHA-384,
 > SHA-512, HMAC-SHA256, HMAC-SHA384, and HMAC-SHA512.
+>
+> See [SHA-2 implementation audit](./sha2_audit), [HMAC audit](./hmac_audit), and [HKDF audit](./hkdf_audit) for algorithm correctness verifications.
 
 ## Overview
 
@@ -610,11 +612,14 @@ SHA-2 is well-defined for zero-length messages and will return the correct diges
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [asm_sha2.md](./asm_sha2) — WASM implementation details (AssemblyScript buffer layout, compression functions)
-> - [sha3.md](./sha3) — alternative: SHA-3 family (immune to length extension attacks)
-> - [serpent.md](./serpent) — SerpentSeal and SerpentStream use HMAC-SHA256 and HKDF internally
-> - [argon2id.md](./argon2id) — Argon2id password hashing; HKDF expands Argon2id root keys
-> - [fortuna.md](./fortuna) — Fortuna CSPRNG uses SHA-256 for entropy accumulation
-> - [utils.md](./utils) — `constantTimeEqual`, `bytesToHex`, `utf8ToBytes`, `randomBytes`
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [asm_sha2](./asm_sha2) — WASM implementation details (AssemblyScript buffer layout, compression functions)
+> - [sha3](./sha3) — alternative: SHA-3 family (immune to length extension attacks)
+> - [serpent](./serpent) — SerpentSeal and SerpentStream use HMAC-SHA256 and HKDF internally
+> - [argon2id](./argon2id) — Argon2id password hashing; HKDF expands Argon2id root keys
+> - [fortuna](./fortuna) — Fortuna CSPRNG uses SHA-256 for entropy accumulation
+> - [utils](./utils) — `constantTimeEqual`, `bytesToHex`, `utf8ToBytes`, `randomBytes`
+> - [sha2_audit.md](./sha2_audit) — SHA-2 implementation audit
+> - [hmac_audit.md](./hmac_audit) — HMAC implementation audit
+> - [hkdf_audit.md](./hkdf_audit) — HKDF implementation audit

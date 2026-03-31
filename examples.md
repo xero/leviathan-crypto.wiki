@@ -419,3 +419,11 @@ const block3 = shake.squeeze(32)  // next 32 bytes
 
 shake.dispose()
 ```
+
+---
+
+> ## Cross-References
+>
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [cdn](./cdn) CDN usage examples. _"no bundler? no problem"_

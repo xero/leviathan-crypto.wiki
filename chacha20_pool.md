@@ -3,6 +3,8 @@
 > [!NOTE]
 > A worker pool that dispatches independent XChaCha20-Poly1305 AEAD operations
 > across multiple Web Workers, each with its own isolated WebAssembly instance.
+>
+> See [ChaCha20-Poly1305 implementation audit](./chacha_audit) for algorithm correctness verifications.
 
 ## Overview
 
@@ -298,9 +300,10 @@ const result = concat(chunk1, chunk2)
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [chacha20.md](./chacha20) — single-instance XChaCha20-Poly1305 API
-> - [asm_chacha.md](./asm_chacha) — WASM implementation details (quarter-round, Poly1305 accumulator, HChaCha20)
-> - [wasm.md](./wasm) — WebAssembly primer: how one compiled module spawns many worker instances
-> - [fortuna.md](./fortuna) — another class using the `static async create()` factory pattern
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [index](./index) — Project Documentation index
+> - [chacha20](./chacha20) — single-instance XChaCha20-Poly1305 API
+> - [asm_chacha](./asm_chacha) — WASM implementation details (quarter-round, Poly1305 accumulator, HChaCha20)
+> - [wasm](./wasm) — WebAssembly primer: how one compiled module spawns many worker instances
+> - [fortuna](./fortuna) — another class using the `static async create()` factory pattern
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [chacha_audit.md](./chacha_audit) — XChaCha20-Poly1305 implementation audit

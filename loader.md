@@ -200,7 +200,7 @@ unexpected allocations and makes the memory layout predictable and auditable.
 
 > ## Cross-References
 >
-> - [README.md](./index) — project overview and quick-start guide
-> - [architecture.md](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [init.md](./init) — the public `init()` API that uses this loader
-> - [wasm.md](./wasm) — WebAssembly primer: modules, instances, and memory model
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [init](./init) — the public `init()` API that uses this loader
+> - [wasm](./wasm) — WebAssembly primer: modules, instances, and memory model
