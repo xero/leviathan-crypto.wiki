@@ -507,5 +507,5 @@ considered cryptographically secure for all foreseeable use cases.
 >
 > - [index](./index) — Project Documentation index
 > - [serpent_audit](./serpent_audit) — security audit results: algorithm correctness verification and side-channel analysis
-> - [serpent](./serpent) — TypeScript API for Serpent-256 (SerpentSeal, SerpentStream, raw modes)
+> - [serpent](./serpent) — TypeScript API for Serpent-256 (SerpentSeal, SerpentCipher, raw modes)
 > - [asm_serpent](./asm_serpent) — WASM implementation: bitslice S-boxes, key schedule, CTR/CBC in AssemblyScript

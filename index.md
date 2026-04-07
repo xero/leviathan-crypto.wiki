@@ -7,8 +7,8 @@
 | [examples.md](./examples) | Code examples for every primitive |
 | [cdn.md](./cdn) | CDN usage examples. _"no bundler? no problem"_ |
 | [exports.md](./exports) | Comprehensive export reference detailing each class, function, and type |
-| [init.md](./init) | `init()` API, three loading modes, subpath imports, tree-shaking |
-| [loader.md](./loader) | WASM binary loading options: embedded (base64), streaming (fetch), manual |
+| [init.md](./init) | `init()` API, `WasmSource`, subpath imports, tree-shaking |
+| [loader.md](./loader) | WASM binary loading: `WasmSource` type dispatch, `loadWasm()`, `compileWasm()` |
 
 ---
 
@@ -18,15 +18,14 @@
 
 | Module | Description |
 |--------|-------------|
-| [serpent.md](./serpent) | TypeScript API: `SerpentSeal`, `SerpentStream`, `SerpentStreamPool`, `SerpentStreamSealer`, `SerpentStreamOpener`, `Serpent`, `SerpentCtr`, `SerpentCbc` |
+| [serpent.md](./serpent) | TypeScript API: `SerpentSeal`, `SerpentCipher`, `Serpent`, `SerpentCtr`, `SerpentCbc` |
 | [asm_serpent.md](./asm_serpent) | WASM implementation: bitslice S-boxes, key schedule, CTR/CBC modes |
 
 ### XChaCha20 / Poly1305
 
 | Module | Description |
 |--------|-------------|
-| [chacha20.md](./chacha20) | TypeScript API: `ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305` |
-| [chacha20_pool.md](./chacha20_pool) | `XChaCha20Poly1305Pool`: parallel worker pool for authenticated encryption |
+| [chacha20.md](./chacha20) | TypeScript API: `ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`, `XChaCha20Seal`, `XChaCha20Cipher` |
 | [asm_chacha.md](./asm_chacha) | WASM implementation: quarter-round, Poly1305 accumulator, HChaCha20 |
 
 ### SHA-2
@@ -42,6 +41,12 @@
 |--------|-------------|
 | [sha3.md](./sha3) | TypeScript API: `SHA3_224`, `SHA3_256`, `SHA3_384`, `SHA3_512`, `SHAKE128`, `SHAKE256` |
 | [asm_sha3.md](./asm_sha3) | WASM implementation: Keccak permutation (1600-bit state), sponge construction |
+
+### Streaming AEAD
+
+| Module | Description |
+|--------|-------------|
+| [stream.md](./stream) | `SealStream`, `OpenStream`, `SealStreamPool`: cipher-agnostic chunked streaming AEAD |
 
 ### Fortuna CSPRNG
 
@@ -74,7 +79,7 @@
 | [sha2_audit.md](./sha2_audit) | SHA-256/512/384 correctness, HMAC and HKDF composition, constant verification |
 | [sha3_audit.md](./sha3_audit) | Keccak permutation correctness, θ/ρ/π/χ/ι step verification, round constant derivation |
 | [hmac_audit.md](./hmac_audit) | HMAC-SHA256/512/384 construction, key processing, RFC 4231 vector coverage |
-| [hkdf_audit.md](./hkdf_audit) | HKDF extract-then-expand, info field domain separation, SerpentStream key derivation |
+| [hkdf_audit.md](./hkdf_audit) | HKDF extract-then-expand, info field domain separation, stream key derivation |
 
 ## Project Documentation
 
