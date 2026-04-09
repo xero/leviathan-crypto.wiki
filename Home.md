@@ -20,6 +20,28 @@ npm install leviathan-crypto
 bun add leviathan-crypto
 ```
 
-No bundler? See [CDN usage](cdn).
+No bundler?  No problem! See [CDN usage](cdn).
 
-Browse the full documentation index in [README](README) or use the sidebar to navigate.
+
+# AEAD
+
+[`Seal`](sealing#api-reference), [`SealStream`](sealing#sealstream),
+[`OpenStream`](sealing#openstream), and [`SealStreamPool`](sealing#sealstreampool)
+are the primary API for authenticated encryption in leviathan-crypto.
+They are cipher-agnostic: you pass a [`CipherSuite`](ciphersuite) object
+at construction and the implementation handles key derivation, nonce
+management, and authentication for you.
+
+**The classes form a natural progression:**
+- [Seal](sealing#api-reference) handles data that fits in memory.
+- [SealStream](sealing#sealstream) and [OpenStream](sealing#openstream) handle
+  data that arrives in chunks or is too large to buffer.
+- [SealStreamPool](sealing#sealstreampool) parallelizes the chunked approach
+  across Web Workers.
+
+All four produce and consume the same [wire format](sealing#wire-format), so a
+Seal blob can be opened by OpenStream and vice versa.
+
+---
+
+## Browse the [full documentation index](index) or use the sidebar to navigate.

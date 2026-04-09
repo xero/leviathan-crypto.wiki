@@ -10,7 +10,7 @@
 - [WASM binary loading](loader)
 
 ## Authenticated Encryption
-- [Seal / SealStream / OpenStream / SealStreamPool](stream)
+- [Seal / SealStream / OpenStream / SealStreamPool](sealing)
 	- `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`
 	- `SerpentCipher`, `XChaCha20Cipher`, `KyberSuite`
 
