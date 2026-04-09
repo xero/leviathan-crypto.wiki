@@ -1,6 +1,6 @@
 > [!NOTE]
 > - Package: `leviathan-crypto` (npm, unscoped)
-> - Status: v2.0 — four WASM modules (Serpent, ChaCha20, SHA-2, SHA-3),
+> - Status: v2.0 — five WASM modules (Serpent, ChaCha20, SHA-2, SHA-3, Kyber),
 >   generic streaming AEAD via CipherSuite, worker pool parallelism.
 > - Supersedes: `leviathan` (TypeScript reference) and `leviathan-wasm` (WASM primitives),
 >   both of which remain unchanged as development references.
@@ -35,10 +35,11 @@ layer handles API ergonomics; the WASM layer handles all cryptographic computati
 | Module             | Primitives                                                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `serpent`          | Serpent-256 block cipher: ECB, CTR mode, CBC mode                                                                       |
-| `serpent` + `sha2` | `SerpentSeal` (Serpent-CBC + HMAC-SHA256), `SerpentCipher` (CipherSuite for streaming AEAD)                             |
+| `serpent` + `sha2` | `SerpentCipher` (CipherSuite for STREAM construction: CBC+HMAC-SHA256)                             |
 | `chacha20`         | ChaCha20, Poly1305, ChaCha20-Poly1305 AEAD, XChaCha20-Poly1305 AEAD, `XChaCha20Cipher` (CipherSuite for streaming AEAD) |
 | `sha2`             | SHA-256, SHA-384, SHA-512, HMAC-SHA256, HMAC-SHA384, HMAC-SHA512, HKDF-SHA256, HKDF-SHA512                              |
-| `sha3`             | SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, SHAKE256 (XOFs, multi-squeeze)                                        |
+| `sha3` / `keccak`  | SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, SHAKE256 (XOFs, multi-squeeze). `'keccak'` is an alias for `'sha3'` — same binary, same instance slot. |
+| `kyber`            | `MlKem512`, `MlKem768`, `MlKem1024`. Requires `sha3` for Keccak sponge operations. |
 | `stream`           | `SealStream`, `OpenStream` (cipher-agnostic STREAM construction), `SealStreamPool` (worker-based parallelism)           |
 
 Pure TypeScript utilities (encoding helpers, random generation, format converters)
@@ -81,10 +82,25 @@ leviathan-crypto/
 │   │   │   ├── hmac.ts
 │   │   │   ├── hmac512.ts
 │   │   │   └── buffers.ts
-│   │   └── sha3/
+│   │   ├── sha3/
 │   │       ├── index.ts            ← asc entry point → sha3.wasm
 │   │       ├── keccak.ts
 │   │       └── buffers.ts
+│   │   ├── ct/
+│   │   │   └── index.ts            ← asc entry point → ct.wasm (SIMD constant-time compare)
+│   │   └── kyber/
+│   │       ├── index.ts            ← asc entry point → kyber.wasm
+│   │       ├── ntt.ts              ← NTT/invNTT (scalar reference + zetas table)
+│   │       ├── ntt_simd.ts         ← SIMD NTT/invNTT (v128 butterflies, fqmul_8x, barrett_reduce_8x)
+│   │       ├── reduce.ts           ← Montgomery/Barrett reduction, fqmul
+│   │       ├── poly.ts             ← polynomial serialization, compression, arithmetic, basemul
+│   │       ├── poly_simd.ts        ← SIMD poly add/sub/reduce/ntt wrappers
+│   │       ├── polyvec.ts          ← k-wide polyvec operations
+│   │       ├── cbd.ts              ← centered binomial distribution (η=2, η=3)
+│   │       ├── sampling.ts         ← uniform rejection sampling
+│   │       ├── verify.ts           ← constant-time compare and conditional move
+│   │       ├── params.ts           ← Q, QINV, MONT, Barrett/compression constants
+│   │       └── buffers.ts          ← static buffer layout + offset getters
 │   └── ts/                         ← TypeScript (public API)
 │       ├── init.ts                 ← initModule() : WASM loading and module cache
 │       ├── loader.ts               ← loadWasm() / compileWasm() : polymorphic WasmSource dispatch
@@ -100,13 +116,12 @@ leviathan-crypto/
 │       │   └── sha3.ts
 │       ├── serpent/
 │       │   ├── index.ts            ← serpentInit() + Serpent, SerpentCtr, SerpentCbc
-│       │   ├── seal.ts             ← SerpentSeal (Serpent-CBC + HMAC-SHA256)
 │       │   ├── cipher-suite.ts     ← SerpentCipher (CipherSuite for STREAM construction)
 │       │   ├── pool-worker.ts      ← Web Worker for SealStreamPool with SerpentCipher
 │       │   ├── embedded.ts         ← re-exports gzip+base64 blob as named export
 │       │   └── types.ts
 │       ├── chacha20/
-│       │   ├── index.ts            ← chacha20Init() + ChaCha20, Poly1305, ChaCha20Poly1305, XChaCha20Poly1305, XChaCha20Seal
+│       │   ├── index.ts            ← chacha20Init() + ChaCha20, Poly1305, ChaCha20Poly1305, XChaCha20Poly1305, XChaCha20Cipher
 │       │   ├── ops.ts              ← raw AEAD functions shared by classes and pool worker
 │       │   ├── cipher-suite.ts     ← XChaCha20Cipher (CipherSuite for STREAM construction)
 │       │   ├── pool-worker.ts      ← Web Worker for SealStreamPool with XChaCha20Cipher
@@ -121,8 +136,18 @@ leviathan-crypto/
 │       │   ├── index.ts            ← sha3Init() + SHA3_224–512, SHAKE128, SHAKE256
 │       │   ├── embedded.ts         ← re-exports gzip+base64 blob as named export
 │       │   └── types.ts
+│       ├── kyber/
+│       │   ├── index.ts            ← kyberInit() + MlKem512, MlKem768, MlKem1024, KyberSuite
+│       │   ├── kem.ts              ← Fujisaki-Okamoto transform (keygen, encaps, decaps)
+│       │   ├── suite.ts            ← KyberSuite factory (hybrid KEM+AEAD CipherSuite)
+│       │   ├── indcpa.ts           ← IND-CPA encrypt/decrypt + matrix generation
+│       │   ├── validate.ts         ← key validation (FIPS 203 §7.2, §7.3)
+│       │   ├── params.ts           ← parameter sets (MLKEM512, MLKEM768, MLKEM1024)
+│       │   ├── types.ts            ← KyberExports, Sha3Exports, KEM API types
+│       │   └── embedded.ts         ← re-exports gzip+base64 blob as kyberWasm
 │       ├── stream/
-│       │   ├── index.ts            ← barrel: SealStream, OpenStream, SealStreamPool, constants
+│       │   ├── index.ts            ← barrel: Seal, SealStream, OpenStream, SealStreamPool, constants
+│       │   ├── seal.ts             ← Seal (static one-shot AEAD)
 │       │   ├── seal-stream.ts      ← SealStream (cipher-agnostic streaming encryption)
 │       │   ├── open-stream.ts      ← OpenStream (cipher-agnostic streaming decryption)
 │       │   ├── seal-stream-pool.ts ← SealStreamPool (worker-based parallel batch)
@@ -147,8 +172,8 @@ leviathan-crypto/
 ├── scripts/
 │   ├── build-asm.js                ← orchestrates AssemblyScript compilation
 │   ├── embed-wasm.ts               ← reads build/*.wasm, generates src/ts/embedded/*.ts
-│   ├── gen-seal-vectors.ts         ← generates KAT vectors for SerpentSeal
-│   ├── gen-sealstream-v2-vectors.ts ← generates KAT vectors for SealStream v2
+│   ├── gen-seal-vectors.ts         ← generates KAT vectors for Seal
+│   ├── gen-sealstream-vectors.ts   ← generates KAT vectors for SealStream
 │   ├── generate_simd.ts            ← generates SIMD assembly variants
 │   ├── gen-changelog.ts            ← changelog generation
 │   ├── copy-docs.ts                ← copies docs subset to dist/
@@ -170,11 +195,11 @@ leviathan-crypto/
 
 The TypeScript layer never implements cryptographic algorithms. It manages the boundary between JavaScript and WebAssembly by writing inputs into WASM linear memory, calling exported functions, and reading back outputs. All algorithm logic resides within AssemblyScript.
 
-Higher-level classes like `SerpentSeal`, `SealStream`, and `SealStreamPool` are pure TypeScript, but they compose WASM-backed primitives (Serpent-CBC, HMAC-SHA256, ChaCha20-Poly1305, and HKDF-SHA256) rather than implementing new cryptographic logic. TypeScript orchestrates, while WASM computes. Pool workers instantiate their own WASM modules and directly call primitives, bypassing the main-thread module cache.
+Higher-level classes like `Seal`, `SealStream`, and `SealStreamPool` are pure TypeScript, but they compose WASM-backed primitives (Serpent-CBC, HMAC-SHA256, ChaCha20-Poly1305, and HKDF-SHA256) rather than implementing new cryptographic logic. TypeScript orchestrates, while WASM computes. Pool workers instantiate their own WASM modules and directly call primitives, bypassing the main-thread module cache.
 
 ---
 
-## Four Independent WASM Modules
+## Five Independent WASM Modules
 
 Each primitive family compiles to its own `.wasm` binary. Modules are fully
 independent, separate linear memories, separate buffer layouts, no shared state.
@@ -185,6 +210,7 @@ independent, separate linear memories, separate buffer layouts, no shared state.
 | `chacha20` | `chacha20.wasm` | ChaCha20, Poly1305, ChaCha20-Poly1305 AEAD, XChaCha20-Poly1305 AEAD |
 | `sha2` | `sha2.wasm` | SHA-256, SHA-384, SHA-512, HMAC-SHA256, HMAC-SHA384, HMAC-SHA512 |
 | `sha3` | `sha3.wasm` | SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, SHAKE256 |
+| `kyber` | `kyber.wasm` | ML-KEM polynomial arithmetic: SIMD NTT/invNTT (v128 butterflies with scalar tail), basemul, Montgomery/Barrett, CBD, compress, CT verify/cmov |
 
 **Benefits:**
 1. **Size:** consumers who only use Serpent don't load the SHA-3 binary
@@ -203,9 +229,9 @@ chunked streaming encrypt/decrypt. CBC mode chunked encrypt/decrypt. SIMD
 variants for CTR 4-wide inter-block and CBC decrypt parallelism.
 Source: `src/asm/serpent/`
 
-The serpent TypeScript module includes `SerpentSeal` (Serpent-CBC + HMAC-SHA256
-AEAD) and `SerpentCipher` (CipherSuite implementation for the STREAM
-construction). Both require `serpent` and `sha2` to be initialized.
+The serpent TypeScript module includes `SerpentCipher` (CipherSuite implementation
+for the STREAM construction: Serpent-CBC + HMAC-SHA256 with HKDF key derivation).
+Requires `serpent` and `sha2` to be initialized.
 
 **`chacha20.wasm`**
 ChaCha20 stream cipher (RFC 8439). Poly1305 MAC (RFC 8439 §2.5). ChaCha20-Poly1305
@@ -213,9 +239,9 @@ AEAD (RFC 8439 §2.8). XChaCha20-Poly1305 AEAD (draft-irtf-cfrg-xchacha).
 HChaCha20 subkey derivation. SIMD 4-wide inter-block parallelism.
 Source: `src/asm/chacha20/`
 
-The chacha20 TypeScript module includes `XChaCha20Seal` (key-bound AEAD with
-automatic nonce management) and `XChaCha20Cipher` (CipherSuite implementation
-for the STREAM construction). Pool workers are internal — loaded by
+The chacha20 TypeScript module includes `XChaCha20Cipher` (CipherSuite implementation
+for the STREAM construction: XChaCha20-Poly1305 with HKDF key derivation).
+Pool workers are internal — loaded by
 `SealStreamPool` at runtime, not registered in the package exports map.
 
 **`sha2.wasm`**
@@ -232,6 +258,23 @@ All six variants share one permutation, differing only in rate, domain
 separation byte, and output length.
 Source: `src/asm/sha3/`
 
+**`kyber.wasm`**
+ML-KEM (FIPS 203) polynomial arithmetic. Montgomery and Barrett reduction,
+7-layer NTT and inverse NTT, basemul in Z_q[X]/(X²-ζ), centered binomial
+distribution sampling (η=2, η=3), division-free compression/decompression
+(all 5 bit-width paths: 4, 5, 10, 11, 1-bit), rejection sampling for matrix
+generation, constant-time byte comparison and conditional move. Requires
+WebAssembly SIMD (`v128` instructions) for NTT and polynomial arithmetic.
+3 pages (192 KB) linear memory with 10 poly slots, 8 polyvec slots, and
+dedicated byte buffers for keys/ciphertexts.
+Source: `src/asm/kyber/`
+
+The kyber TypeScript module includes `MlKem512`, `MlKem768`, `MlKem1024`
+(KEM classes implementing the Fujisaki-Okamoto transform). All require both
+`kyber` and `sha3` to be initialized — the sha3 module provides the Keccak
+sponge (SHAKE128 for matrix gen, SHAKE256 for noise/J function, SHA3-256
+for H, SHA3-512 for G).
+
 ---
 
 ## `init()` API
@@ -241,7 +284,7 @@ WASM instantiation is async. `init()` is the initialization gate, call it once b
 ### Signature
 
 ```typescript
-type Module = 'serpent' | 'chacha20' | 'sha2' | 'sha3'
+type Module = 'serpent' | 'chacha20' | 'sha2' | 'sha3' | 'keccak' | 'kyber'
 
 type WasmSource =
   | string                  // gzip+base64 embedded blob
@@ -259,8 +302,15 @@ async function init(
 
 The loading strategy is inferred from the source type, so there is no need
 for a mode string. Each module also exports its own init function, such as
-`serpentInit(source)`, `chacha20Init(source)`, `sha2Init(source)`, and
-`sha3Init(source)`, enabling tree-shakeable imports.
+`serpentInit(source)`, `chacha20Init(source)`, `sha2Init(source)`,
+`sha3Init(source)`, `keccakInit(source)`, and `kyberInit(source)`,
+enabling tree-shakeable imports.
+
+> **`'keccak'` is an alias for `'sha3'`.** Both names are accepted by `init()`,
+> `initModule()`, `getInstance()`, and `isInitialized()`. They share the same
+> WASM binary and the same instance slot. The alias exists so Kyber/ML-KEM
+> consumers can write `init({ keccak: keccakWasm })` using the semantically
+> correct name for the underlying sponge primitive.
 
 ### Embedded subpath exports
 
@@ -305,12 +355,14 @@ Names match conventional cryptographic notation.
 
 | Module | Classes |
 |--------|---------|
-| `serpent` + `sha2` | `SerpentSeal`, `SerpentCipher` |
+| `serpent` + `sha2` | `SerpentCipher` |
 | `serpent` | `Serpent`, `SerpentCtr`, `SerpentCbc` |
-| `chacha20` | `ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`, `XChaCha20Seal`, `XChaCha20Cipher` |
+| `chacha20` | `ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`, `XChaCha20Cipher` |
 | `sha2` | `SHA256`, `SHA384`, `SHA512`, `HMAC_SHA256`, `HMAC_SHA384`, `HMAC_SHA512`, `HKDF_SHA256`, `HKDF_SHA512` |
 | `sha3` | `SHA3_224`, `SHA3_256`, `SHA3_384`, `SHA3_512`, `SHAKE128`, `SHAKE256` |
-| `stream` | `SealStream`, `OpenStream`, `SealStreamPool` |
+| `kyber` + `sha3` | `MlKem512`, `MlKem768`, `MlKem1024` |
+| `kyber` + `sha3` + inner cipher | `KyberSuite` (hybrid KEM+AEAD factory) |
+| `stream` | `Seal`, `SealStream`, `OpenStream`, `SealStreamPool` |
 | `serpent` + `sha2` | `Fortuna` |
 
 HMAC names use underscore separator (`HMAC_SHA256`) matching RFC convention.
@@ -326,15 +378,15 @@ to the async `init()` dependency on two modules.
 
 All WASM-backed classes follow the same pattern:
 ```typescript
-import { init, SerpentSeal, SHA3_256 } from 'leviathan-crypto'
+import { init, Seal, SerpentCipher, SHA3_256 } from 'leviathan-crypto'
 import { serpentWasm } from 'leviathan-crypto/serpent/embedded'
-import { sha2Wasm } from 'leviathan-crypto/sha2/embedded'
-import { sha3Wasm } from 'leviathan-crypto/sha3/embedded'
+import { sha2Wasm }    from 'leviathan-crypto/sha2/embedded'
+import { sha3Wasm }    from 'leviathan-crypto/sha3/embedded'
 
 await init({ serpent: serpentWasm, sha2: sha2Wasm, sha3: sha3Wasm })
 
-const seal = new SerpentSeal()
-const ciphertext = seal.encrypt(key, plaintext)
+const key  = SerpentCipher.keygen()
+const blob = Seal.encrypt(SerpentCipher, key, plaintext)
 
 const hasher = new SHA3_256()
 const digest = hasher.hash(message)
@@ -444,6 +496,46 @@ index.ts
   re-exports: buffers + keccak
 ```
 
+**Kyber (`src/asm/kyber/`)**
+
+```
+params.ts
+  <- reduce.ts             (Q, QINV, BARRETT_V, BARRETT_SHIFT)
+  <- poly.ts               (Q, POLY_BYTES, HALF_Q, compression constants)
+  <- polyvec.ts            (Q, POLY_BYTES, compression constants)
+  <- sampling.ts           (Q)
+
+buffers.ts
+  <- polyvec.ts            (POLY_ACC_OFFSET)
+
+reduce.ts
+  <- ntt.ts                (fqmul, barrett_reduce)
+  <- ntt_simd.ts           (fqmul, barrett_reduce — scalar tail)
+  <- poly.ts               (montgomery_reduce, barrett_reduce, fqmul)
+
+ntt.ts
+  <- ntt_simd.ts           (getZetasOffset — zetas table pointer)
+  <- poly.ts               (ntt, invntt, basemul, getZeta)
+
+ntt_simd.ts
+  <- poly_simd.ts          (ntt_simd, invntt_simd, barrett_reduce_8x)
+
+poly.ts
+  <- polyvec.ts            (poly_tobytes, poly_frombytes, poly_basemul_montgomery)
+
+poly_simd.ts
+  <- polyvec.ts            (poly_add_simd, poly_reduce_simd, poly_ntt_simd, poly_invntt_simd)
+
+cbd.ts
+  <- poly.ts               (cbd2, cbd3)
+
+index.ts
+  re-exports: buffers + ntt (scalar aliases) + ntt_simd (as ntt/invntt) +
+              reduce + poly (scalar serialization/compression/basemul) +
+              poly_simd (as poly_add/sub/reduce/ntt/invntt) +
+              polyvec + sampling + verify
+```
+
 ---
 
 ### TS layer — internal import graph
@@ -462,7 +554,7 @@ index.ts
       |             |  |               |       |          |            |
       |             |  +-> ops.ts      |       |          +-> init.ts  |
       |             |                  |       |          +-> serpent/  |
-      +-> seal.ts   +-> cipher-        |       |          +-> sha2/    +-> seal-stream.ts
+      |             +-> cipher-        |       |          +-> sha2/    +-> seal-stream.ts
       |                 suite.ts       |       |          +-> utils.ts +-> open-stream.ts
       +-> cipher-   |                  |       |                       +-> seal-stream-pool.ts
           suite.ts  +-> pool-          +-> hkdf.ts                    +-> header.ts
@@ -476,7 +568,7 @@ All */embedded.ts files ──────────────────�
 ```
 
 Each module's init function (`serpentInit`, `chacha20Init`, `sha2Init`,
-`sha3Init`) calls `initModule()` from `init.ts`, passing a `WasmSource`.
+`sha3Init`, `kyberInit`) calls `initModule()` from `init.ts`, passing a `WasmSource`.
 `initModule()` delegates to `loadWasm(source)` in `loader.ts`. The loader
 infers the loading strategy from the source type — no mode string, no
 knowledge of module names or embedded file paths.
@@ -532,14 +624,21 @@ rather than WASM functions directly.
 | `SHAKE128` | `shake128Init`, `keccakAbsorb`, `shakePad`, `shakeSqueezeBlock`, `wipeBuffers` + buffer getters |
 | `SHAKE256` | `shake256Init`, `keccakAbsorb`, `shakePad`, `shakeSqueezeBlock`, `wipeBuffers` + buffer getters |
 
+**kyber/index.ts + kyber/kem.ts + kyber/indcpa.ts → asm/kyber/ (Tier 1)**
+
+| TS Class | WASM functions called |
+|----------|---------------------|
+| `MlKem512`, `MlKem768`, `MlKem1024` | `polyvec_ntt`, `polyvec_invntt`, `polyvec_basemul_acc_montgomery`, `polyvec_add`, `polyvec_reduce`, `polyvec_tobytes`, `polyvec_frombytes`, `polyvec_compress`, `polyvec_decompress`, `poly_ntt`, `poly_invntt`, `poly_tomont`, `poly_add`, `poly_sub`, `poly_reduce`, `poly_basemul_montgomery`, `poly_frommsg`, `poly_tomsg`, `poly_compress`, `poly_decompress`, `poly_getnoise`, `rej_uniform`, `ct_verify`, `ct_cmov`, `wipeBuffers` + buffer getters |
+
+All MlKem classes also call sha3 WASM via `indcpa.ts`: `sha3_256Init`, `sha3_512Init`, `shake128Init`, `shake256Init`, `keccakAbsorb`, `sha3_256Final`, `sha3_512Final`, `shakeFinal`, `shakePad`, `shakeSqueezeBlock`.
+
 **Tier 2: pure TS composition**
 
 | TS Class / Object | Composes |
 |--------------------|----------|
-| `SerpentSeal` | `SerpentCbc` + `HMAC_SHA256` |
 | `SerpentCipher` | `SerpentCbc` + `HMAC_SHA256` + `HKDF_SHA256` |
 | `XChaCha20Cipher` | `ChaCha20Poly1305` (via `ops.ts`) + `HKDF_SHA256` |
-| `XChaCha20Seal` | `XChaCha20Poly1305` (via `ops.ts`) |
+| `Seal` | `SealStream` + `OpenStream` (degenerate single-chunk case) |
 | `SealStream` | `CipherSuite` (generic — caller provides cipher) |
 | `OpenStream` | `CipherSuite` (generic — caller provides cipher) |
 | `SealStreamPool` | `CipherSuite` + `compileWasm()` + Web Workers |
@@ -553,12 +652,13 @@ rather than WASM functions directly.
 
 | Relationship | Notes |
 |-------------|-------|
-| `SerpentSeal`, `SerpentCipher` → `serpent` + `sha2` | Tier 2 composition: Serpent-CBC + HMAC-SHA256 + HKDF-SHA256. Both modules must be initialized. |
+| `SerpentCipher` → `serpent` + `sha2` | Tier 2 composition: Serpent-CBC + HMAC-SHA256 + HKDF-SHA256. |
 | `XChaCha20Cipher` → `chacha20` + `sha2` | HKDF-SHA256 for key derivation + HChaCha20 + ChaCha20-Poly1305 for per-chunk AEAD. |
-| `XChaCha20Seal` → `chacha20` | No HKDF — uses XChaCha20-Poly1305 directly with caller-managed or auto-generated nonce. |
+| `KyberSuite` → `kyber` + `sha3` + inner cipher | KEM encaps/decaps + HKDF with kemCt binding + inner CipherSuite. |
 | `SealStream`, `OpenStream` → depends on cipher | Cipher-agnostic. Module requirements are determined by the `CipherSuite` passed at construction. |
 | `SealStreamPool` → depends on cipher | Same module requirements as the cipher, plus `WasmSource` in pool opts for worker compilation. |
 | `Fortuna` → `serpent` + `sha2` | Uses `Fortuna.create()` static factory instead of `new`. |
+| `MlKem512`, `MlKem768`, `MlKem1024` → `kyber` + `sha3` | Kyber module handles polynomial arithmetic; sha3 provides SHAKE128/256, SHA3-256/512 for G/H/J/matrix gen. |
 | `HKDF_SHA256`, `HKDF_SHA512` → `sha2` | Pure TS composition — extract and expand steps per RFC 5869. |
 | All other classes | Each depends on exactly **one** WASM module. |
 
@@ -574,18 +674,20 @@ It is the only file that imports all four module-scoped init functions.
 | *(barrel itself)* | `init` (dispatching function — calls per-module init functions via `Promise.all`) |
 | `init.ts` | `Module`, `WasmSource`, `isInitialized`, `_resetForTesting` |
 | `errors.ts` | `AuthenticationError` |
-| `serpent/index.ts` | `Serpent`, `SerpentCtr`, `SerpentCbc`, `SerpentSeal`, `SerpentCipher`, `_serpentReady` |
-| `chacha20/index.ts` | `ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`, `XChaCha20Seal`, `XChaCha20Cipher`, `_chachaReady` |
+| `serpent/index.ts` | `Serpent`, `SerpentCtr`, `SerpentCbc`, `SerpentCipher`, `_serpentReady` |
+| `chacha20/index.ts` | `ChaCha20`, `Poly1305`, `ChaCha20Poly1305`, `XChaCha20Poly1305`, `XChaCha20Cipher`, `_chachaReady` |
 | `sha2/index.ts` | `SHA256`, `SHA512`, `SHA384`, `HMAC_SHA256`, `HMAC_SHA512`, `HMAC_SHA384`, `HKDF_SHA256`, `HKDF_SHA512`, `_sha2Ready` |
 | `sha3/index.ts` | `SHA3_224`, `SHA3_256`, `SHA3_384`, `SHA3_512`, `SHAKE128`, `SHAKE256`, `_sha3Ready` |
-| `stream/index.ts` | `SealStream`, `OpenStream`, `SealStreamPool`, `CipherSuite`, `DerivedKeys`, `SealStreamOpts`, `PoolOpts`, `FLAG_FRAMED`, `TAG_DATA`, `TAG_FINAL`, `HEADER_SIZE`, `CHUNK_MIN`, `CHUNK_MAX` |
+| `keccak/index.ts` | `keccakInit` + re-exports all sha3 classes (alias subpath) |
+| `kyber/index.ts` | `kyberInit`, `KyberSuite`, `MlKem512`, `MlKem768`, `MlKem1024`, `KyberKeyPair`, `KyberEncapsulation`, `KyberParams`, `MLKEM512`, `MLKEM768`, `MLKEM1024` |
+| `stream/index.ts` | `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`, `CipherSuite`, `DerivedKeys`, `SealStreamOpts`, `PoolOpts`, `FLAG_FRAMED`, `TAG_DATA`, `TAG_FINAL`, `HEADER_SIZE`, `CHUNK_MIN`, `CHUNK_MAX` |
 | `fortuna.ts` | `Fortuna` |
 | `types.ts` | `Hash`, `KeyedHash`, `Blockcipher`, `Streamcipher`, `AEAD` |
 | `utils.ts` | `hexToBytes`, `bytesToHex`, `utf8ToBytes`, `bytesToUtf8`, `base64ToBytes`, `bytesToBase64`, `constantTimeEqual`, `wipe`, `xor`, `concat`, `randomBytes` |
 
 Each subpath export also exports its own module-specific init function for
 tree-shakeable loading: `serpentInit(source)`, `chacha20Init(source)`,
-`sha2Init(source)`, `sha3Init(source)`.
+`sha2Init(source)`, `sha3Init(source)`, `keccakInit(source)`.
 
 ---
 
@@ -604,7 +706,11 @@ tree-shakeable loading: `serpentInit(source)`, `chacha20Init(source)`,
     "./sha2":                 "./dist/sha2/index.js",
     "./sha2/embedded":        "./dist/sha2/embedded.js",
     "./sha3":                 "./dist/sha3/index.js",
-    "./sha3/embedded":        "./dist/sha3/embedded.js"
+    "./sha3/embedded":        "./dist/sha3/embedded.js",
+    "./keccak":               "./dist/keccak/index.js",
+    "./keccak/embedded":      "./dist/keccak/embedded.js",
+    "./kyber":                "./dist/kyber/index.js",
+    "./kyber/embedded":       "./dist/kyber/embedded.js"
   }
 }
 ```
@@ -734,6 +840,28 @@ Source: `src/asm/sha3/buffers.ts`
 
 `wipeBuffers()` zeroes all 6 buffer regions (state, rate, absorbed, dsbyte, input, output).
 
+### Kyber module — 3 pages (192 KB)
+
+Source: `src/asm/kyber/`
+
+| Region | Offset | Size | Purpose |
+|--------|--------|------|---------|
+| AS data segment | 0 | 4096 | Zetas table (128 × i16, bit-reversed Montgomery domain) |
+| Poly slots | 4096 | 5120 | 10 × 512B scratch polynomials (256 × i16 each) |
+| Polyvec slots | 9216 | 16384 | 8 × 2048B scratch polyvecs (k=4 max: 4 × 512B) |
+| SEED buffer | 25600 | 32 | Seed ρ/σ |
+| MSG buffer | 25632 | 32 | Message / shared secret |
+| PK buffer | 25664 | 1568 | Encapsulation key (max k=4) |
+| SK buffer | 27232 | 1536 | IND-CPA secret key (max k=4) |
+| CT buffer | 28768 | 1568 | Ciphertext (max k=4) |
+| CT_PRIME buffer | 30336 | 1568 | Decaps re-encrypt comparison (max k=4) |
+| XOF/PRF buffer | 31904 | 1024 | SHAKE squeeze output for rej_uniform / CBD |
+| Poly accumulator | 32928 | 512 | Internal scratch for polyvec_basemul_acc |
+
+Total mutable: 29344 bytes (4096–33440). End = 33440 < 192 KB.
+
+`wipeBuffers()` zeroes all mutable regions (poly slots, polyvec slots, SEED, MSG, PK, SK, CT, CT_PRIME, XOF/PRF, accumulator). The zetas data segment is read-only and is not wiped.
+
 ---
 
 ## Test Suite
@@ -774,9 +902,9 @@ They are the immutable truth, and must never be modified to make tests pass.
 
 ## Known Limitations
 
-- **`SerpentCbc` is unauthenticated**: use `SerpentSeal` for authenticated
-  Serpent encryption, or pair `SerpentCbc` with `HMAC_SHA256` (Encrypt-then-MAC)
-  if direct CBC access is required.
+- **`SerpentCbc` is unauthenticated**: use `Seal` with `SerpentCipher` for
+  authenticated Serpent encryption, or pair `SerpentCbc` with `HMAC_SHA256`
+  (Encrypt-then-MAC) if direct CBC access is required.
 - **Single-threaded WASM per instance**: one WASM instance per binary per thread.
   `SealStreamPool` provides Worker-based parallelism for both cipher families;
   other primitives remain single-threaded.
@@ -799,8 +927,8 @@ They are the immutable truth, and must never be modified to make tests pass.
 > - [wasm](./wasm) — WebAssembly primer: modules, instances, memory, and the init gate
 > - [types](./types) — public TypeScript interfaces and `CipherSuite`
 > - [utils](./utils) — encoding helpers, `constantTimeEqual`, `wipe`, `randomBytes`
-> - [stream](./stream) — SealStream, OpenStream, SealStreamPool, wire format
-> - [serpent](./serpent) — Serpent-256 TypeScript API, SerpentSeal, SerpentCipher
+> - [sealing](./sealing) — SealStream, OpenStream, SealStreamPool, wire format
+> - [serpent](./serpent) — Serpent-256 TypeScript API, SerpentCipher
 > - [chacha20](./chacha20) — ChaCha20/Poly1305 TypeScript API, XChaCha20Cipher
 > - [sha2](./sha2) — SHA-2 hashes, HMAC, and HKDF TypeScript API
 > - [sha3](./sha3) — SHA-3 hashes and SHAKE XOFs TypeScript API

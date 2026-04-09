@@ -1,24 +1,21 @@
-# Serpent-256 block cipher TypeScript API
+# Serpent-256 TypeScript API
 
 > [!NOTE]
-> Authenticated encryption via `SerpentSeal`, plus low-level block, CTR, and CBC
-> classes for advanced use.
->
 > See [Serpent implementation audit](./serpent_audit) for algorithm correctness verifications.
 
 ## Overview
 
-`SerpentSeal` is the primary encryption API for the Serpent module. It provides
-authenticated Serpent-256 encryption in a single call -- no manual IV generation,
-no separate MAC step, no room for misuse. Internally it uses Encrypt-then-MAC
-(SerpentCbc + HMAC-SHA256) and verifies authentication before decryption.
+`SerpentCipher` is the primary API for authenticated Serpent-256 encryption. Pass it
+to `Seal` for one-shot AEAD, or to `SealStream`/`OpenStream` for streaming. No
+manual IV generation, no separate MAC step, no room for misuse. Internally it
+uses Encrypt-then-MAC (Serpent-CBC + HMAC-SHA-256) with HKDF key derivation.
 
 For advanced use cases, three lower-level classes are available: `Serpent` (raw
 16-byte block operations), `SerpentCtr` (counter mode streaming), and `SerpentCbc`
 (cipher block chaining with PKCS7 padding). These are unauthenticated and require
 explicit opt-in.
 
-Serpent was an AES finalist. It uses 32 rounds versus AES's 10--14, yielding a
+Serpent was an AES finalist. It uses 32 rounds versus AES's 10 to 14, yielding a
 larger security margin at comparable speed in WASM.
 
 ---
@@ -33,35 +30,29 @@ larger security margin at comparable speed in WASM.
 
 This is the most dangerous mistake you can make with this module. An attacker who
 can modify ciphertext encrypted with `SerpentCbc` or `SerpentCtr` will produce
-corrupted plaintext on decryption -- and decryption will succeed without any
-indication of tampering. There is no integrity check. The caller receives garbage
-and has no way to distinguish it from the original message.
+corrupted plaintext on decryption. Decryption will succeed without any indication of tampering. There is no integrity check. The caller receives garbage and has no way to distinguish it from the original message.
 
-`SerpentSeal` eliminates this problem. It computes an HMAC tag over the ciphertext
-and verifies it before decryption. If anything has been modified, `decrypt()` throws
-instead of returning corrupted data.
+`Seal` with `SerpentCipher` eliminates this problem. It computes an HMAC tag over
+the ciphertext and verifies it before decryption. If anything has been modified,
+`Seal.decrypt()` throws instead of returning corrupted data.
 
-Leviathan also offers a `XChaCha20Poly1305` implementation an alternative that
-provides authenticated encryption with a different cipher. See
-[chacha20.md](./chacha20).
+`Seal` with `XChaCha20Cipher` is an alternative using a different cipher.
+See [chacha20.md](./chacha20).
 
 ### Never reuse a nonce or IV with the same key
 
-- **CTR mode**: Reusing a nonce with the same key is catastrophic. It produces the
+In CTR mode, reusing a nonce with the same key is catastrophic. It produces the
   same keystream, which means an attacker can XOR two ciphertexts together and
   recover both plaintexts. Always generate a fresh random nonce for each message.
-- **CBC mode**: The IV (initialization vector) must be random and unpredictable for
-  each encryption. A predictable IV enables chosen-plaintext attacks.
+In CBC mode, the IV must be random and unpredictable for each encryption. A predictable IV enables chosen-plaintext attacks.
 
-Use `randomBytes(16)` to generate nonces and IVs. `SerpentSeal` handles IV
-generation internally.
+Use `randomBytes(16)` to generate nonces and IVs. `Seal` with `SerpentCipher` handles IV generation internally.
 
 ### Always use 256-bit keys
 
 Unless you have a specific reason to use a shorter key, pass a 32-byte key to
 every Serpent operation. Shorter keys provide less security margin and there is no
-meaningful performance benefit to using them. `SerpentSeal` requires a 64-byte key
-(32 bytes encryption + 32 bytes MAC).
+meaningful performance benefit to using them. `SerpentCipher` requires a 32-byte key (HKDF derives enc/mac/iv keys internally).
 
 ### Call dispose() when done
 
@@ -104,73 +95,67 @@ const cipher = new Serpent()
 ## API Reference
 
 All classes require their WASM modules to be initialized before construction.
-`SerpentSeal` requires both `serpent` and `sha2`. All other classes require
-`serpent` only.
+`SerpentCipher` (and therefore `Seal`, `SealStream`, `OpenStream`) requires both
+`serpent` and `sha2`. `Serpent`, `SerpentCtr`, and `SerpentCbc` require `serpent` only.
 
-### SerpentSeal
+### SerpentCipher
 
-Authenticated Serpent-256 encryption. Handles IV generation, HMAC computation,
-and verification internally -- no manual IV or MAC management required.
+`CipherSuite` implementation for Serpent-256 CBC+HMAC-SHA-256. Pass to `Seal`,
+`SealStream`, or `OpenStream`. Never instantiated directly.
+
+Requires `init({ serpent: serpentWasm, sha2: sha2Wasm })`.
+
+| Property | Value |
+|----------|-------|
+| `formatEnum` | `0x02` |
+| `keySize` | `32` |
+| `tagSize` | `32` (HMAC-SHA-256) |
+| `padded` | `true` (PKCS7) |
+| `wasmModules` | `['serpent', 'sha2']` |
+
+#### `SerpentCipher.keygen(): Uint8Array`
+
+Returns `randomBytes(32)`. Convenience method. Not on the `CipherSuite` interface.
+
+#### Usage with `Seal`
 
 ```typescript
-class SerpentSeal {
-	constructor()
-	encrypt(key: Uint8Array, plaintext: Uint8Array, aad?: Uint8Array): Uint8Array
-	decrypt(key: Uint8Array, data: Uint8Array, aad?: Uint8Array): Uint8Array
-	dispose(): void
-}
+import { init, Seal, SerpentCipher } from 'leviathan-crypto'
+import { serpentWasm } from 'leviathan-crypto/serpent/embedded'
+import { sha2Wasm }    from 'leviathan-crypto/sha2/embedded'
+
+await init({ serpent: serpentWasm, sha2: sha2Wasm })
+
+const key  = SerpentCipher.keygen()
+const blob = Seal.encrypt(SerpentCipher, key, plaintext)
+const pt   = Seal.decrypt(SerpentCipher, key, blob)   // throws on tamper
 ```
 
-#### `constructor()`
+#### Usage with `SealStream` / `OpenStream`
 
-Creates a new SerpentSeal instance. Throws if `init({ serpent: serpentWasm, sha2: sha2Wasm })` has not
-been called.
+```typescript
+import { SealStream, OpenStream } from 'leviathan-crypto/stream'
+import { SerpentCipher } from 'leviathan-crypto/serpent'
 
----
+const sealer   = new SealStream(SerpentCipher, key)
+const preamble = sealer.preamble       // 20 bytes, send before first chunk
+const ct0      = sealer.push(chunk0)
+const ctLast   = sealer.finalize(lastChunk)
 
-#### `encrypt(key: Uint8Array, plaintext: Uint8Array, aad?: Uint8Array): Uint8Array`
+const opener = new OpenStream(SerpentCipher, key, preamble)
+const pt0    = opener.pull(ct0)
+const ptLast = opener.finalize(ctLast)
+```
 
-Encrypts plaintext and returns a sealed blob containing the ciphertext and
-authentication data. The output is opaque -- pass it directly to `decrypt()`.
-
-- **key** -- exactly 64 bytes (32 bytes encryption key + 32 bytes MAC key).
-  Throws `RangeError` if the length is not 64.
-- **plaintext** -- any length.
-- **aad** -- optional associated data. Authenticated but not encrypted. Bound
-  into the HMAC-SHA256 tag. If omitted, equivalent to empty.
-
-A fresh random IV is generated internally for each call. Two encryptions of the
-same plaintext with the same key produce different output.
-
----
-
-#### `decrypt(key: Uint8Array, data: Uint8Array, aad?: Uint8Array): Uint8Array`
-
-Verifies the authentication tag and decrypts the sealed blob. MAC verification
-happens before decryption -- if the data has been tampered with, `decrypt()` throws
-and never returns corrupted plaintext.
-
-- **key** -- exactly 64 bytes. Must be the same key used for encryption. Throws
-  `RangeError` if the length is not 64.
-- **data** -- the sealed blob from `encrypt()`. Must be at least 64 bytes. Throws
-  `RangeError` if shorter. Throws `Error` if authentication fails.
-- **aad** -- optional associated data. If `aad` was passed to `encrypt()`, the
-  same value must be passed to `decrypt()`. Mismatch causes authentication failure.
-
----
-
-#### `dispose(): void`
-
-Wipes all key material and intermediate state from WASM memory. Delegates to both
-internal SerpentCbc and HMAC_SHA256 instances.
+See [sealing.md](./sealing) for the full `Seal`, `SealStream`, and `OpenStream` API.
 
 ---
 
 ### Serpent
 
 Raw Serpent block encryption and decryption. Operates on exactly 16-byte blocks.
-This class is a low-level building block, most users should use `SerpentSeal`
-instead.
+This class is a low-level building block, most users should use `Seal` with
+`SerpentCipher` instead.
 
 ```typescript
 class Serpent {
@@ -193,7 +178,7 @@ Creates a new Serpent instance. Throws if `init({ serpent: serpentWasm })` has n
 Loads and expands a key for subsequent block operations. Must be called before
 `encryptBlock()` or `decryptBlock()`.
 
-- **key** -- 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
+- **key**: 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
 
 ---
 
@@ -201,7 +186,7 @@ Loads and expands a key for subsequent block operations. Must be called before
 
 Encrypts a single 16-byte block and returns the 16-byte ciphertext.
 
-- **plaintext** -- exactly 16 bytes. Throws `RangeError` if the length is not 16.
+- **plaintext**: exactly 16 bytes. Throws `RangeError` if the length is not 16.
 
 ---
 
@@ -209,7 +194,7 @@ Encrypts a single 16-byte block and returns the 16-byte ciphertext.
 
 Decrypts a single 16-byte block and returns the 16-byte plaintext.
 
-- **ciphertext** -- exactly 16 bytes. Throws `RangeError` if the length is not 16.
+- **ciphertext**: exactly 16 bytes. Throws `RangeError` if the length is not 16.
 
 ---
 
@@ -227,7 +212,7 @@ stream of chunks.
 
 > [!WARNING]
 > CTR mode is unauthenticated. An attacker can modify ciphertext
-> without detection. Use `SerpentSeal` for authenticated encryption, or pair
+> without detection. Use `Seal` with `SerpentCipher` for authenticated encryption, or pair
 > with HMAC-SHA256 (Encrypt-then-MAC).
 
 ```typescript
@@ -247,7 +232,7 @@ Creates a new SerpentCtr instance. Throws if `init({ serpent: serpentWasm })` ha
 called. Throws if `{ dangerUnauthenticated: true }` is not passed:
 
 ```
-leviathan-crypto: SerpentCtr is unauthenticated — use SerpentSeal instead.
+leviathan-crypto: SerpentCtr is unauthenticated — use Seal with SerpentCipher instead.
 To use SerpentCtr directly, pass { dangerUnauthenticated: true }.
 ```
 
@@ -258,8 +243,8 @@ To use SerpentCtr directly, pass { dangerUnauthenticated: true }.
 Initializes the CTR state for encryption. Loads the key, sets the nonce, and
 resets the internal counter to zero.
 
-- **key** -- 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
-- **nonce** -- exactly 16 bytes. Throws `RangeError` if the length is not 16.
+- **key**: 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
+- **nonce**: exactly 16 bytes. Throws `RangeError` if the length is not 16.
 
 ---
 
@@ -269,24 +254,19 @@ Encrypts a chunk of plaintext and returns the same-length ciphertext. Call this
 one or more times after `beginEncrypt()`. The internal counter advances
 automatically.
 
-- **chunk** -- any length up to the module's internal chunk buffer size. Throws
-  `RangeError` if the chunk exceeds the maximum size.
+- **chunk**: any length up to the module's internal chunk buffer size. Throws `RangeError` if the chunk exceeds the maximum size.
 
 > [!NOTE]
-> Automatically dispatches to the 4-wide SIMD path (`encryptChunk_simd`) when
-> the runtime supports WebAssembly SIMD (`hasSIMD()` returns `true`), otherwise
-> falls back to the scalar unrolled path. The dispatch is transparent — no API
-> change required.
+> Automatically dispatches to the 4-wide SIMD path (`encryptChunk_simd`) when the runtime supports WebAssembly SIMD (`hasSIMD()` returns `true`), otherwise falls back to the scalar unrolled path. The dispatch is transparent with no API change required.
 
 ---
 
 #### `beginDecrypt(key: Uint8Array, nonce: Uint8Array): void`
 
-Initializes the CTR state for decryption. Functionally identical to
-`beginEncrypt()` -- CTR mode uses the same operation in both directions.
+Initializes the CTR state for decryption. Functionally identical to `beginEncrypt()`. CTR mode uses the same operation in both directions.
 
-- **key** -- 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
-- **nonce** -- exactly 16 bytes. Throws `RangeError` if the length is not 16.
+- **key**: 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
+- **nonce**: exactly 16 bytes. Throws `RangeError` if the length is not 16.
 
 ---
 
@@ -295,8 +275,7 @@ Initializes the CTR state for decryption. Functionally identical to
 Decrypts a chunk of ciphertext and returns the same-length plaintext.
 Functionally identical to `encryptChunk()`.
 
-- **chunk** -- any length up to the module's internal chunk buffer size. Throws
-  `RangeError` if the chunk exceeds the maximum size.
+- **chunk**: any length up to the module's internal chunk buffer size. Throws `RangeError` if the chunk exceeds the maximum size.
 
 ---
 
@@ -313,7 +292,7 @@ Encrypts and decrypts entire messages in a single call.
 
 > [!WARNING]
 > CBC mode is unauthenticated. Always authenticate the output with
-> HMAC-SHA256 (Encrypt-then-MAC) or use `SerpentSeal` instead.
+> HMAC-SHA256 (Encrypt-then-MAC) or use `Seal` with `SerpentCipher` instead.
 
 ```typescript
 class SerpentCbc {
@@ -330,7 +309,7 @@ Creates a new SerpentCbc instance. Throws if `init({ serpent: serpentWasm })` ha
 called. Throws if `{ dangerUnauthenticated: true }` is not passed:
 
 ```
-leviathan-crypto: SerpentCbc is unauthenticated — use SerpentSeal instead.
+leviathan-crypto: SerpentCbc is unauthenticated — use Seal with SerpentCipher instead.
 To use SerpentCbc directly, pass { dangerUnauthenticated: true }.
 ```
 
@@ -342,11 +321,9 @@ Encrypts plaintext with Serpent CBC and PKCS7 padding. The returned ciphertext i
 always a multiple of 16 bytes and is at least 16 bytes longer than the input (due
 to padding).
 
-- **key** -- 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
-- **iv** -- exactly 16 bytes. Must be random and unique for each (key, message)
-  pair. Throws `RangeError` if the length is not 16.
-- **plaintext** -- any length (including zero). PKCS7 padding is applied
-  automatically.
+- **key**: 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
+- **iv**: exactly 16 bytes. Must be random and unique per (key, message) pair. Throws `RangeError` if the length is not 16.
+- **plaintext**: any length including zero. PKCS7 padding is applied automatically.
 
 Returns the ciphertext as a new `Uint8Array`.
 
@@ -356,21 +333,14 @@ Returns the ciphertext as a new `Uint8Array`.
 
 Decrypts Serpent CBC ciphertext and strips PKCS7 padding.
 
-- **key** -- 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
-- **iv** -- exactly 16 bytes. Must be the same IV that was used for encryption.
-  Throws `RangeError` if the length is not 16.
-- **ciphertext** -- must be a non-zero multiple of 16 bytes. Throws `RangeError`
-  if the length is zero or not a multiple of 16. Also throws `RangeError` if PKCS7
-  padding is invalid (which typically indicates the wrong key, wrong IV, or
-  corrupted ciphertext).
+- **key**: 16, 24, or 32 bytes. Throws `RangeError` if the length is invalid.
+- **iv**: exactly 16 bytes. Must match the IV used for encryption. Throws `RangeError` if the length is not 16.
+- **ciphertext**: must be a non-zero multiple of 16 bytes. Throws `RangeError` if the length is zero or not a multiple of 16. Also throws if PKCS7 padding is invalid, which typically indicates the wrong key, wrong IV, or corrupted ciphertext.
 
 Returns the decrypted plaintext as a new `Uint8Array`.
 
 > [!NOTE]
-> Automatically dispatches to the 4-wide SIMD path (`cbcDecryptChunk_simd`) when
-> the runtime supports WebAssembly SIMD (`hasSIMD()` returns `true`), otherwise
-> falls back to the scalar unrolled path. CBC encryption has no SIMD variant —
-> each ciphertext block depends on the previous one.
+> Automatically dispatches to the 4-wide SIMD path (`cbcDecryptChunk_simd`) when the runtime supports WebAssembly SIMD (`hasSIMD()` returns `true`), otherwise falls back to the scalar unrolled path. CBC encryption has no SIMD variant since each ciphertext block depends on the previous one.
 
 ---
 
@@ -380,61 +350,31 @@ Wipes all key material and intermediate state from WASM memory.
 
 ---
 
-## SerpentCipher
-
-`CipherSuite` implementation for Serpent-256 CBC+HMAC-SHA-256. Used with `SealStream` and `OpenStream` for streaming encryption.
-
-```ts
-import { SealStream } from 'leviathan-crypto/stream';
-import { SerpentCipher } from 'leviathan-crypto/serpent';
-
-const sealer = new SealStream(SerpentCipher, key);
-```
-
-| Property | Value |
-|----------|-------|
-| `formatEnum` | `0x02` |
-| `keySize` | `32` |
-| `tagSize` | `32` (HMAC-SHA-256) |
-| `padded` | `true` (PKCS7) |
-| `wasmModules` | `['serpent', 'sha2']` |
-
-See stream documentation for full `SealStream`/`OpenStream` API.
-
----
-
 ## Usage Examples
 
-### Example 1: SerpentSeal (authenticated encryption)
+### Example 1: Seal with SerpentCipher (authenticated encryption)
 
 ```typescript
-import { init, SerpentSeal, randomBytes } from 'leviathan-crypto';
-import { serpentWasm } from 'leviathan-crypto/serpent/embedded';
-import { sha2Wasm } from 'leviathan-crypto/sha2/embedded';
+import { init, Seal, SerpentCipher } from 'leviathan-crypto'
+import { serpentWasm } from 'leviathan-crypto/serpent/embedded'
+import { sha2Wasm }    from 'leviathan-crypto/sha2/embedded'
 
-await init({ serpent: serpentWasm, sha2: sha2Wasm });
+await init({ serpent: serpentWasm, sha2: sha2Wasm })
 
-// 64-byte key: 32 bytes encryption + 32 bytes MAC
-const key = randomBytes(64);
+const key       = SerpentCipher.keygen()
+const plaintext = new TextEncoder().encode('Authenticated secret message.')
+const blob      = Seal.encrypt(SerpentCipher, key, plaintext)
+const decrypted = Seal.decrypt(SerpentCipher, key, blob)
 
-const seal = new SerpentSeal();
-
-const plaintext  = new TextEncoder().encode('Authenticated secret message.');
-const ciphertext = seal.encrypt(key, plaintext);
-const decrypted  = seal.decrypt(key, ciphertext);
-
-console.log(new TextDecoder().decode(decrypted));
+console.log(new TextDecoder().decode(decrypted))
 // "Authenticated secret message."
-
-seal.dispose();
 ```
 
 ### Example 2: CTR mode (advanced)
 
-Advanced use. For authenticated encryption, use `SerpentSeal`.
+Advanced use. For authenticated encryption, use `Seal` with `SerpentCipher`.
 
-Use `SerpentCtr` to encrypt data of any length. CTR mode produces ciphertext
-that is the same length as the plaintext -- no padding overhead.
+Use `SerpentCtr` to encrypt data of any length. CTR mode produces ciphertext that is the same length as the plaintext with no padding overhead.
 
 ```typescript
 import { init, SerpentCtr, randomBytes } from 'leviathan-crypto';
@@ -443,7 +383,7 @@ import { serpentWasm } from 'leviathan-crypto/serpent/embedded';
 await init({ serpent: serpentWasm });
 
 const key   = randomBytes(32); // 256-bit key
-const nonce = randomBytes(16); // 16-byte nonce -- NEVER reuse with the same key
+const nonce = randomBytes(16); // 16-byte nonce, NEVER reuse with the same key
 
 const ctr = new SerpentCtr({ dangerUnauthenticated: true });
 
@@ -466,11 +406,11 @@ ctr.dispose();
 
 > [!IMPORTANT]
 > CTR mode is unauthenticated. An attacker can tamper with the
-> ciphertext without detection. Use `SerpentSeal` for authenticated encryption.
+> ciphertext without detection. Use `Seal` with `SerpentCipher` for authenticated encryption.
 
 ### Example 3: CBC mode (advanced)
 
-Advanced use. For authenticated encryption, use `SerpentSeal`.
+Advanced use. For authenticated encryption, use `Seal` with `SerpentCipher`.
 
 Use `SerpentCbc` for message-level encryption with automatic PKCS7 padding.
 
@@ -481,7 +421,7 @@ import { serpentWasm } from 'leviathan-crypto/serpent/embedded';
 await init({ serpent: serpentWasm });
 
 const key = randomBytes(32); // 256-bit key
-const iv  = randomBytes(16); // Random IV -- must be unique per message
+const iv  = randomBytes(16); // Random IV, must be unique per message
 
 const cbc = new SerpentCbc({ dangerUnauthenticated: true });
 
@@ -498,12 +438,12 @@ cbc.dispose();
 ```
 
 > [!IMPORTANT]
-> CBC mode is unauthenticated. Use `SerpentSeal` for authenticated encryption.
+> CBC mode is unauthenticated. Use `Seal` with `SerpentCipher` for authenticated encryption.
 
 ### Example 4: Raw block operations (low-level)
 
 Use the `Serpent` class for single 16-byte block operations. This is the lowest
-level API, most users should use `SerpentSeal` instead.
+level API, most users should use `Seal` with `SerpentCipher` instead.
 
 ```typescript
 import { init, Serpent } from 'leviathan-crypto';
@@ -539,13 +479,9 @@ cipher.dispose();
 
 | Condition | Error type | Message |
 |-----------|-----------|---------|
-| `SerpentSeal` constructed before `init({ serpent: ..., sha2: ... })` | `Error` | `leviathan-crypto: call init({ serpent: ..., sha2: ... }) before using SerpentSeal` |
-| `SerpentSeal` key is not 64 bytes | `RangeError` | `SerpentSeal key must be 64 bytes (got N)` |
-| `SerpentSeal` data too short for decrypt | `RangeError` | `SerpentSeal ciphertext too short` |
-| `SerpentSeal` authentication failed | `Error` | `SerpentSeal: authentication failed` |
 | `init({ serpent: ... })` not called before constructing `Serpent` | `Error` | `leviathan-crypto: call init({ serpent: ... }) before using this class` |
-| `SerpentCbc` constructed without `{ dangerUnauthenticated: true }` | `Error` | `leviathan-crypto: SerpentCbc is unauthenticated — use SerpentSeal instead. To use SerpentCbc directly, pass { dangerUnauthenticated: true }.` |
-| `SerpentCtr` constructed without `{ dangerUnauthenticated: true }` | `Error` | `leviathan-crypto: SerpentCtr is unauthenticated — use SerpentSeal instead. To use SerpentCtr directly, pass { dangerUnauthenticated: true }.` |
+| `SerpentCbc` constructed without `{ dangerUnauthenticated: true }` | `Error` | `leviathan-crypto: SerpentCbc is unauthenticated — use Seal with SerpentCipher instead. To use SerpentCbc directly, pass { dangerUnauthenticated: true }.` |
+| `SerpentCtr` constructed without `{ dangerUnauthenticated: true }` | `Error` | `leviathan-crypto: SerpentCtr is unauthenticated — use Seal with SerpentCipher instead. To use SerpentCtr directly, pass { dangerUnauthenticated: true }.` |
 | Key is not 16, 24, or 32 bytes (`Serpent.loadKey`) | `RangeError` | `key must be 16, 24, or 32 bytes (got N)` |
 | Key is not 16, 24, or 32 bytes (`SerpentCbc`) | `RangeError` | `Serpent key must be 16, 24, or 32 bytes (got N)` |
 | Key is not 16, 24, or 32 bytes (`SerpentCtr`) | `RangeError` | `key must be 16, 24, or 32 bytes` |
@@ -565,8 +501,9 @@ cipher.dispose();
 > - [asm_serpent](./asm_serpent) — WASM implementation details and buffer layout
 > - [serpent_reference](./serpent_reference) — algorithm specification, S-boxes, linear transform, and known attacks
 > - [serpent_audit](./serpent_audit) — security audit findings (correctness, side-channel analysis)
-> - [chacha20](./chacha20) — XChaCha20Poly1305 authenticated encryption (alternative AEAD)
-> - [sha2](./sha2) — HMAC-SHA256 and HKDF used internally by SerpentSeal
+> - [sealing](./sealing) — `Seal`, `SealStream`, `OpenStream`: use `SerpentCipher` as the suite argument
+> - [chacha20](./chacha20) — `XChaCha20Cipher`: alternative `CipherSuite` for `Seal` and streaming
+> - [sha2](./sha2) — HMAC-SHA256 and HKDF used internally by `SerpentCipher`
 > - [types](./types) — `Blockcipher`, `Streamcipher`, and `AEAD` interfaces implemented by Serpent classes
 > - [utils](./utils) — `constantTimeEqual`, `wipe`, `randomBytes` used by Serpent wrappers
 

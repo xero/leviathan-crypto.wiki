@@ -7,15 +7,16 @@ For deeper documentation on each class follow the module links.
 
 ## Initialization
 
-Root barrel `leviathan-crypto` — no module required.
+Root barrel `leviathan-crypto`. No module required.
 
 | Export | Kind | Description |
 |--------|------|-------------|
 | `init` | function | Load and cache WASM modules. `init(sources: Partial<Record<Module, WasmSource>>)`. |
-| `Module` | type | `'serpent' \| 'chacha20' \| 'sha2' \| 'sha3'` |
+| `isInitialized` | function | `isInitialized(mod: Module): boolean`. Returns `true` if the given module has been loaded. Useful for diagnostic checks. |
+| `Module` | type | `'serpent' \| 'chacha20' \| 'sha2' \| 'sha3' \| 'keccak' \| 'kyber'` |
 | `WasmSource` | type | Union of all accepted WASM loading strategies. See below. |
 
-**`WasmSource`** — accepted by every init function:
+**`WasmSource`** accepted by every init function:
 
 | Value | Strategy |
 |-------|----------|
@@ -34,13 +35,12 @@ See [init.md](./init) for full loading documentation.
 ## Serpent-256
 
 Requires `init({ serpent: serpentWasm, sha2: sha2Wasm })` for authenticated classes, `init({ serpent: serpentWasm })` for raw modes.
-Subpath: `leviathan-crypto/serpent` — see [serpent.md](./serpent).
+Subpath: `leviathan-crypto/serpent`. See [serpent.md](./serpent).
 
 | Export | Kind | Description |
 |--------|------|-------------|
 | `serpentInit` | function | Module-scoped init. `serpentInit(source: WasmSource)` loads only serpent. |
-| `SerpentSeal` | class | Authenticated encryption: Serpent-CBC + HMAC-SHA256. `encrypt(key, plaintext, aad?)`, `decrypt(key, ciphertext, aad?)`. 64-byte key. |
-| `SerpentCipher` | const | CipherSuite implementation for Serpent-256 CBC+HMAC-SHA-256. `formatEnum: 0x02`, `keySize: 32`, `tagSize: 32`. |
+| `SerpentCipher` | const | `CipherSuite` for Serpent-256 CBC+HMAC-SHA-256. `keygen()` → 32-byte key. `formatEnum: 0x02`, `keySize: 32`, `tagSize: 32`, `padded: true`. Used with `Seal`, `SealStream`, `OpenStream`. |
 | `Serpent` | class | Serpent-256 ECB block cipher. `loadKey()`, `encryptBlock()`, `decryptBlock()`. Unauthenticated. |
 | `SerpentCtr` | class | Serpent-256 CTR mode. `beginEncrypt()`, `encryptChunk()`, `beginDecrypt()`, `decryptChunk()`. Unauthenticated. |
 | `SerpentCbc` | class | Serpent-256 CBC mode with PKCS7 padding. `encrypt(key, iv, plaintext)`, `decrypt(key, iv, ciphertext)`. Unauthenticated. |
@@ -50,20 +50,21 @@ Subpath: `leviathan-crypto/serpent` — see [serpent.md](./serpent).
 ## Stream
 
 Cipher-agnostic streaming encryption using the STREAM construction.
-Subpath: `leviathan-crypto/stream`.
+Subpath: `leviathan-crypto/stream`. See [sealing.md](./sealing).
 
 | Export | Kind | Description |
 |--------|------|-------------|
+| `Seal` | class (static) | One-shot AEAD. `Seal.encrypt(suite, key, plaintext)` / `Seal.decrypt(suite, key, blob)`. Works with any `CipherSuite` including `KyberSuite`. Never instantiated. |
 | `SealStream` | class | Cipher-agnostic streaming encryption (STREAM construction). `push(chunk)`, `finalize(chunk)`, `toTransformStream()`. |
 | `OpenStream` | class | Cipher-agnostic streaming decryption. `pull(chunk)`, `finalize(chunk)`, `seek(index)`, `toTransformStream()`. |
 | `SealStreamPool` | class | Parallel batch seal/open via Web Workers. `SealStreamPool.create(cipher, key, opts)` static factory. |
-| `CipherSuite` | interface | Cipher-specific logic injected into SealStream/OpenStream. Implementations: `XChaCha20Cipher`, `SerpentCipher`. |
+| `CipherSuite` | interface | Cipher-specific logic injected into SealStream/OpenStream. Implementations: `XChaCha20Cipher`, `SerpentCipher`, `KyberSuite`. See [ciphersuite.md](./ciphersuite). |
 | `DerivedKeys` | interface | Opaque key material returned by `CipherSuite.deriveKeys()`. |
 | `SealStreamOpts` | type | Options for SealStream: `chunkSize?`, `framed?`. |
 | `PoolOpts` | type | Options for SealStreamPool: `wasm`, `workers?`, `chunkSize?`, `framed?`, `jobTimeout?`. |
 | `HEADER_SIZE` | const | Stream header size in bytes (20). |
 | `CHUNK_MIN` | const | Minimum chunk size (1024). |
-| `CHUNK_MAX` | const | Maximum chunk size (16777215 — u24 max). |
+| `CHUNK_MAX` | const | Maximum chunk size (16777215, u24 max). |
 | `FLAG_FRAMED` | const | Header byte 0 framed flag (0x80). |
 | `TAG_DATA` | const | Counter nonce final flag for data chunks (0x00). |
 | `TAG_FINAL` | const | Counter nonce final flag for final chunk (0x01). |
@@ -81,14 +82,13 @@ Subpath: `leviathan-crypto/stream`.
 ## XChaCha20 / Poly1305
 
 Requires `init({ chacha20: chacha20Wasm })` or subpath `chacha20Init()`.
-Subpath: `leviathan-crypto/chacha20` — see [chacha20.md](./chacha20).
+Subpath: `leviathan-crypto/chacha20`. See [chacha20.md](./chacha20).
 
 | Export | Kind | Description |
 |--------|------|-------------|
 | `chacha20Init` | function | Module-scoped init. `chacha20Init(source: WasmSource)` loads only chacha20. |
-| `XChaCha20Seal` | class | Recommended authenticated encryption. Binds key at construction, generates nonce per-call. `encrypt(plaintext, aad?)`, `decrypt(ciphertext, aad?)`. 32-byte key. Implements `AEAD`. |
 | `XChaCha20Poly1305` | class | XChaCha20-Poly1305 AEAD. 24-byte nonce. `encrypt()` returns single `Uint8Array` (ct‖tag), `decrypt()` accepts same format. Single-use encrypt guard. |
-| `XChaCha20Cipher` | const | CipherSuite implementation for XChaCha20-Poly1305. `formatEnum: 0x01`, `keySize: 32`, `tagSize: 16`. |
+| `XChaCha20Cipher` | const | `CipherSuite` for XChaCha20-Poly1305. `keygen()` → 32-byte key. `formatEnum: 0x01`, `keySize: 32`, `tagSize: 16`, `padded: false`. Used with `Seal`, `SealStream`, `OpenStream`. |
 | `ChaCha20Poly1305` | class | ChaCha20-Poly1305 AEAD (RFC 8439). 12-byte nonce. `encrypt()` returns single `Uint8Array` (ct‖tag), `decrypt()` accepts same format. Single-use encrypt guard. |
 | `ChaCha20` | class | ChaCha20 stream cipher (RFC 8439). `beginEncrypt()`, `encryptChunk()`. Unauthenticated. |
 | `Poly1305` | class | Poly1305 one-time MAC (RFC 8439). `mac(key, msg)`. |
@@ -98,7 +98,7 @@ Subpath: `leviathan-crypto/chacha20` — see [chacha20.md](./chacha20).
 ## SHA-2
 
 Requires `init({ sha2: sha2Wasm })` or subpath `sha2Init(source)`.
-Subpath: `leviathan-crypto/sha2` — see [sha2.md](./sha2).
+Subpath: `leviathan-crypto/sha2`. See [sha2.md](./sha2).
 
 | Export | Kind | Description |
 |--------|------|-------------|
@@ -117,7 +117,7 @@ Subpath: `leviathan-crypto/sha2` — see [sha2.md](./sha2).
 ## SHA-3
 
 Requires `init({ sha3: sha3Wasm })` or subpath `sha3Init(source)`.
-Subpath: `leviathan-crypto/sha3` — see [sha3.md](./sha3).
+Subpath: `leviathan-crypto/sha3`. See [sha3.md](./sha3).
 
 | Export | Kind | Description |
 |--------|------|-------------|
@@ -131,9 +131,52 @@ Subpath: `leviathan-crypto/sha3` — see [sha3.md](./sha3).
 
 ---
 
+## Keccak (alias for SHA-3)
+
+`'keccak'` is an alias for `'sha3'`. Same WASM binary, same instance slot.
+Both `init({ sha3: sha3Wasm })` and `init({ keccak: keccakWasm })` load the same module.
+Provided so Kyber/ML-KEM consumers can use the semantically correct primitive name.
+Subpath: `leviathan-crypto/keccak`.
+
+| Export | Kind | Description |
+|--------|------|-------------|
+| `keccakInit` | function | Alias init. `keccakInit(source: WasmSource)` loads the sha3 WASM slot via the keccak alias. |
+| `SHA3_224` | class | Re-exported from `leviathan-crypto/sha3`. |
+| `SHA3_256` | class | Re-exported from `leviathan-crypto/sha3`. |
+| `SHA3_384` | class | Re-exported from `leviathan-crypto/sha3`. |
+| `SHA3_512` | class | Re-exported from `leviathan-crypto/sha3`. |
+| `SHAKE128` | class | Re-exported from `leviathan-crypto/sha3`. |
+| `SHAKE256` | class | Re-exported from `leviathan-crypto/sha3`. |
+
+---
+
+## ML-KEM (Post-quantum KEM)
+
+Requires `init({ kyber: kyberWasm, sha3: sha3Wasm })`.
+Subpath: `leviathan-crypto/kyber`. See [kyber.md](./kyber).
+
+| Export | Kind | Description |
+|--------|------|-------------|
+| `kyberInit` | function | Module-scoped init. `kyberInit(source: WasmSource)` loads only kyber WASM. |
+| `MlKemBase` | class | Abstract base class for all ML-KEM variants. Holds `params: KyberParams`. Not normally instantiated directly. Use `MlKem512`, `MlKem768`, or `MlKem1024`. |
+| `MlKem512` | class | ML-KEM-512. k=2, η₁=3. `keygen()`, `encapsulate(ek)`, `decapsulate(dk, c)`, `checkEncapsulationKey(ek)`, `checkDecapsulationKey(dk)`. |
+| `MlKem768` | class | ML-KEM-768. k=3, η₁=2. Recommended default. Same API as MlKem512. |
+| `MlKem1024` | class | ML-KEM-1024. k=4, η₁=2. Same API as MlKem512. |
+| `KyberSuite` | function | Factory. `KyberSuite(kem, innerCipher)` → `CipherSuite & { keygen(): KyberKeyPair }`. Wraps `MlKemBase` + `CipherSuite` into a hybrid KEM+AEAD suite for use with `Seal`, `SealStream`, `OpenStream`. |
+| `KyberKeyPair` | type | `{ encapsulationKey: Uint8Array, decapsulationKey: Uint8Array }` |
+| `KyberEncapsulation` | type | `{ ciphertext: Uint8Array, sharedSecret: Uint8Array }` |
+| `KyberParams` | type | Parameter set configuration (k, η₁, η₂, dᵤ, dᵥ, byte sizes). |
+| `MLKEM512` | const | Parameter set for ML-KEM-512. |
+| `MLKEM768` | const | Parameter set for ML-KEM-768. |
+| `MLKEM1024` | const | Parameter set for ML-KEM-1024. |
+
+> `ntt_scalar`, `invntt_scalar` are scalar NTT references exported for SIMD gate tests. Not part of the public API.
+
+---
+
 ## Fortuna CSPRNG
 
-Requires `init({ serpent: serpentWasm, sha2: sha2Wasm })` — see [fortuna.md](./fortuna).
+Requires `init({ serpent: serpentWasm, sha2: sha2Wasm })`. See [fortuna.md](./fortuna).
 
 | Export | Kind | Description |
 |--------|------|-------------|
@@ -143,7 +186,7 @@ Requires `init({ serpent: serpentWasm, sha2: sha2Wasm })` — see [fortuna.md](.
 
 ## Types
 
-No `init()` required — see [types.md](./types).
+No `init()` required. See [types.md](./types).
 
 | Export | Kind | Description |
 |--------|------|-------------|
@@ -157,7 +200,7 @@ No `init()` required — see [types.md](./types).
 
 ## Utilities
 
-No `init()` required — see [utils.md](./utils).
+No `init()` required. See [utils.md](./utils).
 
 | Export | Kind | Description |
 |--------|------|-------------|
@@ -167,12 +210,13 @@ No `init()` required — see [utils.md](./utils).
 | `bytesToUtf8` | function | `Uint8Array` to UTF-8 string. |
 | `base64ToBytes` | function | Base64/base64url string to `Uint8Array`. Returns `undefined` on invalid input. |
 | `bytesToBase64` | function | `Uint8Array` to base64 string. Pass `url=true` for base64url. |
-| `constantTimeEqual` | function | Constant-time byte-array equality (XOR-accumulate, no early return). |
+| `constantTimeEqual` | function | Best-available constant-time byte-array equality. Uses WASM SIMD when available to eliminate JIT timing leaks; falls back to XOR-accumulate in JS. Returns `false` immediately on length mismatch. Throws `RangeError` if either input exceeds `CT_MAX_BYTES`. |
+| `CT_MAX_BYTES` | const | Maximum input size for `constantTimeEqual` per side (32768 bytes, one 64 KiB WASM page split between two buffers). |
 | `wipe` | function | Zero a typed array in place. |
 | `xor` | function | XOR two equal-length `Uint8Array`s, returns new array. |
 | `concat` | function | Concatenate one or more `Uint8Array`s into a new array. Variadic. |
 | `randomBytes` | function | Cryptographically secure random bytes via Web Crypto API. |
-| `hasSIMD` | function | Returns `true` if the runtime supports WebAssembly SIMD. Cached after first call. Used internally for CTR/CBC-decrypt and ChaCha20 dispatch — exported for informational use. |
+| `hasSIMD` | function | Returns `true` if the runtime supports WebAssembly SIMD. Cached after first call. Used internally for CTR/CBC-decrypt and ChaCha20 dispatch. Exported for informational use. |
 
 ---
 

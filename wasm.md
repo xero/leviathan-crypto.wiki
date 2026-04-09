@@ -145,8 +145,8 @@ decodes this string back into bytes and compiles it into a
 Why embed the binary as a string? This approach enables the library to function with zero
 configuration. There's no need to serve .wasm files from a CDN, configure MIME
 types, or establish a build plugin to manage binary imports. Simply npm install and
-import. Gzip compression reduces the embedded footprint significantly — from
-~198 KB to ~33 KB across all four modules. The tradeoff is a
+import. Gzip compression significantly reduces the embedded footprint — typically
+to around 20–25% of the uncompressed WASM binary size. The tradeoff is a
 decompression step at init time using `DecompressionStream`. For production deployments where bundle size is
 critical, the library also accepts `URL`, `ArrayBuffer`, `Response`, and pre-compiled
 `WebAssembly.Module` sources. See [loader.md](./loader) for details.

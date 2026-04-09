@@ -1,4 +1,4 @@
-# Leviathan Crypto Library: CDN Usage
+# CDN Usage
 
 >[!NOTE]
 > leviathan-crypto is published to npm and mirrored on [unpkg](https://unpkg.com). All `WasmSource` types work directly from the CDN with no install or bundler required.
@@ -11,19 +11,17 @@ themselves.
 
 ```html
 <script type="module">
-  import { init, SerpentSeal, randomBytes } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/index.js'
+  import { init, Seal, SerpentCipher } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/index.js'
   import { serpentWasm } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/serpent/embedded.js'
-  import { sha2Wasm } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/sha2/embedded.js'
+  import { sha2Wasm }    from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/sha2/embedded.js'
 
   await init({ serpent: serpentWasm, sha2: sha2Wasm })
 
-  const key        = randomBytes(64)
-  const seal       = new SerpentSeal()
-  const ciphertext = seal.encrypt(key, new TextEncoder().encode('hello from the browser'))
-  const decrypted  = seal.decrypt(key, ciphertext)
+  const key       = SerpentCipher.keygen()
+  const blob      = Seal.encrypt(SerpentCipher, key, new TextEncoder().encode('hello from the browser'))
+  const decrypted = Seal.decrypt(SerpentCipher, key, blob)
 
   console.log(new TextDecoder().decode(decrypted))
-  seal.dispose()
 </script>
 ```
 
@@ -31,7 +29,7 @@ Subpath imports also work with full URLs:
 
 ```html
 <script type="module">
-  import { serpentInit, SerpentSeal } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/serpent/index.js'
+  import { serpentInit, SerpentCipher } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/serpent/index.js'
   import { serpentWasm } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/serpent/embedded.js'
 
   await serpentInit(serpentWasm)
@@ -82,7 +80,8 @@ before instantiation.
 
 ```html
 <script type="module">
-  import { init, XChaCha20Seal, randomBytes } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/index.js'
+  import { init, Seal, XChaCha20Cipher } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/index.js'
+  import { sha2Wasm } from 'https://unpkg.com/leviathan-crypto@2.0.0/dist/sha2/embedded.js'
 
   const res = await fetch('https://unpkg.com/leviathan-crypto@2.0.0/dist/chacha20.wasm', {
     // integrity hash is version-specific, update when upgrading
@@ -90,14 +89,13 @@ before instantiation.
   })
   const binary = new Uint8Array(await res.arrayBuffer())
 
-  await init({ chacha20: binary })
+  await init({ chacha20: binary, sha2: sha2Wasm })
 
-  const seal      = new XChaCha20Seal(randomBytes(32))
-  const sealed    = seal.encrypt(new TextEncoder().encode('manual mode'))
-  const plaintext = seal.decrypt(sealed)
+  const key       = XChaCha20Cipher.keygen()
+  const blob      = Seal.encrypt(XChaCha20Cipher, key, new TextEncoder().encode('manual mode'))
+  const plaintext = Seal.decrypt(XChaCha20Cipher, key, blob)
 
   console.log(new TextDecoder().decode(plaintext))
-  seal.dispose()
 </script>
 ```
 
@@ -132,9 +130,9 @@ If you want the same import style as the npm docs, add one before your module sc
 </script>
 
 <script type="module">
-  import { init, SerpentSeal, randomBytes } from 'leviathan-crypto'
+  import { init, Seal, SerpentCipher } from 'leviathan-crypto'
   import { serpentWasm } from 'leviathan-crypto/serpent/embedded'
-  import { sha2Wasm } from 'leviathan-crypto/sha2/embedded'
+  import { sha2Wasm }    from 'leviathan-crypto/sha2/embedded'
   // identical to the npm usage docs from here
 </script>
 ```
@@ -148,6 +146,6 @@ If you want the same import style as the npm docs, add one before your module sc
 
 > ## Cross-References
 >
-> - [index](./index) -- Project Documentation index
-> - [architecture](./architecture) -- architecture overview, module relationships, buffer layouts, and build pipeline
-> - [examples](./examples) -- Code examples for every primitive
+> - [index](./index) — Project Documentation index
+> - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [examples](./examples) — Code examples for every primitive
