@@ -90,6 +90,7 @@
 | [wasm.md](./wasm) | WebAssembly primer in the context of this library |
 | [argon2id.md](./argon2id) | Passphrase-based encryption using Argon2id alongside leviathan primitives |
 | [serpent_reference.md](./serpent_reference) | Serpent algorithm: S-boxes, linear transform, round structure, known attacks |
+| [chacha_reference.md](./chacha_reference) | ChaCha20 algorithm: ARX, block function, Poly1305 MAC, HChaCha20 subkeys, XChaCha20-Poly1305 AEAD, known attacks |
 | [branding.md](./branding) | Project artwork and branding materials |
 
 ---

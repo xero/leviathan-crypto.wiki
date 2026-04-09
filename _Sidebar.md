@@ -40,11 +40,14 @@
 ## Project
 - [Library Architecture](architecture)
 - [Test suite](test-suite)
-- [Security Policy](security_policy)
-- [WASM primer](wasm)
-- [Argon2id](argon2id)
-- [Serpent algorithm reference](serpent_reference)
-- [Project branding](branding)
 - [Demos](https://github.com/xero/leviathan-demos)
 - [Cryptographic Audits](audits)
 - [Benchmarks](benchmarks)
+- [Security Policy](security_policy)
+- [Project branding](branding)
+
+## Reference
+- [WASM primer](wasm)
+- [Serpent256 algorithm](serpent_reference)
+- [ChaCha20 algorithm](chacha_reference)
+- [Argon2id integration](argon2id)
