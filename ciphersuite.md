@@ -1,6 +1,6 @@
 # CipherSuite
 
->[!NOTE]
+> [!NOTE]
 > The extension point for the streaming AEAD layer. `Seal`, `SealStream`,
 > `OpenStream`, and `SealStreamPool` are all cipher-agnostic. You provide
 > the cipher by passing a `CipherSuite` object at construction.

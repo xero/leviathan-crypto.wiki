@@ -1,21 +1,34 @@
-> [!NOTE]
-> - Package: `leviathan-crypto` (npm, unscoped)
-> - Status: v2.0 — five WASM modules (Serpent, ChaCha20, SHA-2, SHA-3, Kyber),
->   generic streaming AEAD via CipherSuite, worker pool parallelism.
-> - Supersedes: `leviathan` (TypeScript reference) and `leviathan-wasm` (WASM primitives),
->   both of which remain unchanged as development references.
+# Architecture
 
+> [!NOTE]
+> `leviathan-crypto` v2.0 packages five WASM modules (Serpent, ChaCha20, SHA-2, SHA-3, Kyber), generic streaming AEAD via CipherSuite, and worker pool parallelism. It supersedes `leviathan` (TypeScript reference) and `leviathan-wasm` (WASM primitives), both of which remain unchanged as development references.
+
+> ### Table of Contents
+> - [Vision](#vision)
+> - [Scope](#scope)
+> - [Repository Structure](#repository-structure)
+> - [Architecture: TypeScript over WASM](#architecture-typescript-over-wasm)
+> - [Five Independent WASM Modules](#five-independent-wasm-modules)
+> - [init() API](#init-api)
+> - [Public API Classes](#public-api-classes)
+> - [Build Pipeline](#build-pipeline)
+> - [Module Relationship Diagrams](#module-relationship-diagrams)
+> - [npm Package](#npm-package)
+> - [Buffer Layouts](#buffer-layouts)
+> - [Test Suite](#test-suite)
+> - [Correctness Contract](#correctness-contract)
+> - [Known Limitations](#known-limitations)
+
+---
 
 ## Vision
 
 `leviathan-crypto` is a strictly-typed, audited WebAssembly cryptography library for
 the web. It combines two previously separate efforts:
 
-- **leviathan:**  developer-friendly TypeScript API, strict types, audited against specs
-  and known-answer test vectors
-- **leviathan-wasm:**  AssemblyScript WASM implementation of the same primitives,
-  running outside the JavaScript JIT for predictable execution and practical
-  constant-time guarantees
+**leviathan.** Developer-friendly TypeScript API, strict types, audited against specs and known-answer test vectors.
+
+**leviathan-wasm.** AssemblyScript WASM implementation of the same primitives, running outside the JavaScript JIT for predictable execution and practical constant-time guarantees.
 
 The unified library exposes the TypeScript API from leviathan, backed by the WASM
 execution engine from leviathan-wasm. Developers get ergonomic, well-typed classes.
@@ -38,7 +51,7 @@ layer handles API ergonomics; the WASM layer handles all cryptographic computati
 | `serpent` + `sha2` | `SerpentCipher` (CipherSuite for STREAM construction: CBC+HMAC-SHA256)                             |
 | `chacha20`         | ChaCha20, Poly1305, ChaCha20-Poly1305 AEAD, XChaCha20-Poly1305 AEAD, `XChaCha20Cipher` (CipherSuite for streaming AEAD) |
 | `sha2`             | SHA-256, SHA-384, SHA-512, HMAC-SHA256, HMAC-SHA384, HMAC-SHA512, HKDF-SHA256, HKDF-SHA512                              |
-| `sha3` / `keccak`  | SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, SHAKE256 (XOFs, multi-squeeze). `'keccak'` is an alias for `'sha3'` — same binary, same instance slot. |
+| `sha3` / `keccak`  | SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, SHAKE256 (XOFs, multi-squeeze). `'keccak'` is an alias for `'sha3'`; same binary, same instance slot. |
 | `kyber`            | `MlKem512`, `MlKem768`, `MlKem1024`. Requires `sha3` for Keccak sponge operations. |
 | `stream`           | `SealStream`, `OpenStream` (cipher-agnostic STREAM construction), `SealStreamPool` (worker-based parallelism)           |
 
@@ -50,6 +63,7 @@ ship alongside the WASM-backed primitives with no `init()` dependency.
 - **`Fortuna`:** CSPRNG requiring two core modules (`serpent` + `sha2`).
 
 ---
+
 ## Repository Structure
 
 ```text
@@ -192,7 +206,6 @@ leviathan-crypto/
 
 ## Architecture: TypeScript over WASM
 
-
 The TypeScript layer never implements cryptographic algorithms. It manages the boundary between JavaScript and WebAssembly by writing inputs into WASM linear memory, calling exported functions, and reading back outputs. All algorithm logic resides within AssemblyScript.
 
 Higher-level classes like `Seal`, `SealStream`, and `SealStreamPool` are pure TypeScript, but they compose WASM-backed primitives (Serpent-CBC, HMAC-SHA256, ChaCha20-Poly1305, and HKDF-SHA256) rather than implementing new cryptographic logic. TypeScript orchestrates, while WASM computes. Pool workers instantiate their own WASM modules and directly call primitives, bypassing the main-thread module cache.
@@ -212,16 +225,14 @@ independent, separate linear memories, separate buffer layouts, no shared state.
 | `sha3` | `sha3.wasm` | SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, SHAKE256 |
 | `kyber` | `kyber.wasm` | ML-KEM polynomial arithmetic: SIMD NTT/invNTT (v128 butterflies with scalar tail), basemul, Montgomery/Barrett, CBD, compress, CT verify/cmov |
 
-**Benefits:**
-1. **Size:** consumers who only use Serpent don't load the SHA-3 binary
-2. **Isolation:** key material in `serpent.wasm` memory cannot bleed into
-   `sha3.wasm` memory even in theory
+**Size.** Consumers who only use Serpent don't load the SHA-3 binary.
+
+**Isolation.** Key material in `serpent.wasm` memory cannot bleed into `sha3.wasm` memory even in theory.
 
 Each module's buffer layout starts at offset 0 and is defined in its own
 `buffers.ts`. Buffer layouts are fully independent across modules.
 
 ### Module contents
-
 
 **`serpent.wasm`**
 Serpent-256 block cipher. Key schedule, block encrypt, block decrypt. CTR mode
@@ -241,8 +252,7 @@ Source: `src/asm/chacha20/`
 
 The chacha20 TypeScript module includes `XChaCha20Cipher` (CipherSuite implementation
 for the STREAM construction: XChaCha20-Poly1305 with HKDF key derivation).
-Pool workers are internal — loaded by
-`SealStreamPool` at runtime, not registered in the package exports map.
+Pool workers are internal, loaded by `SealStreamPool` at runtime, not registered in the package exports map.
 
 **`sha2.wasm`**
 SHA-256 and SHA-512 (FIPS 180-4). SHA-384 (SHA-512 with different IVs, truncated
@@ -271,9 +281,7 @@ Source: `src/asm/kyber/`
 
 The kyber TypeScript module includes `MlKem512`, `MlKem768`, `MlKem1024`
 (KEM classes implementing the Fujisaki-Okamoto transform). All require both
-`kyber` and `sha3` to be initialized — the sha3 module provides the Keccak
-sponge (SHAKE128 for matrix gen, SHAKE256 for noise/J function, SHA3-256
-for H, SHA3-512 for G).
+`kyber` and `sha3` to be initialized; the sha3 module provides the Keccak sponge (SHAKE128 for matrix gen, SHAKE256 for noise/J function, SHA3-256 for H, SHA3-512 for G).
 
 ---
 
@@ -306,11 +314,8 @@ for a mode string. Each module also exports its own init function, such as
 `sha3Init(source)`, `keccakInit(source)`, and `kyberInit(source)`,
 enabling tree-shakeable imports.
 
-> **`'keccak'` is an alias for `'sha3'`.** Both names are accepted by `init()`,
-> `initModule()`, `getInstance()`, and `isInitialized()`. They share the same
-> WASM binary and the same instance slot. The alias exists so Kyber/ML-KEM
-> consumers can write `init({ keccak: keccakWasm })` using the semantically
-> correct name for the underlying sponge primitive.
+> [!NOTE]
+> **`'keccak'` is an alias for `'sha3'`.** Both names are accepted by `init()`, `initModule()`, `getInstance()`, and `isInitialized()`. They share the same WASM binary and the same instance slot. The alias exists so Kyber/ML-KEM consumers can write `init({ keccak: keccakWasm })` using the semantically correct name for the underlying sponge primitive.
 
 ### Embedded subpath exports
 
@@ -367,9 +372,7 @@ Names match conventional cryptographic notation.
 
 HMAC names use underscore separator (`HMAC_SHA256`) matching RFC convention.
 SHA-3 names use underscore separator (`SHA3_256`) for readability.
-`SealStream`, `OpenStream`, and `SealStreamPool` are cipher-agnostic — the
-cipher is selected by passing `XChaCha20Cipher` or `SerpentCipher` at
-construction.
+`SealStream`, `OpenStream`, and `SealStreamPool` are cipher-agnostic; you select the cipher by passing `XChaCha20Cipher` or `SerpentCipher` at construction.
 
 **`Fortuna`** requires `await Fortuna.create()` rather than `new Fortuna()` due
 to the async `init()` dependency on two modules.
@@ -407,24 +410,20 @@ Pure TypeScript utilities ship alongside the WASM-backed primitives:
 
 ## Build Pipeline
 
-**Step by step:**
-
-1. `npm run build:asm` — AssemblyScript compiler reads `src/asm/*/index.ts`, emits `build/*.wasm`
-2. `npm run build:embed` — `scripts/embed-wasm.ts` reads each `.wasm`, gzip compresses, base64 encodes, writes to `src/ts/embedded/*.ts` and per-module `src/ts/*/embedded.ts`
-3. `npm run build:ts` — TypeScript compiler emits `dist/`
-4. `cp build/*.wasm dist/` — WASM binaries copied for URL-based consumers
+1. `npm run build:asm`: AssemblyScript compiler reads `src/asm/*/index.ts`, emits `build/*.wasm`
+2. `npm run build:embed`: `scripts/embed-wasm.ts` reads each `.wasm`, gzip compresses, base64 encodes, writes to `src/ts/embedded/*.ts` and per-module `src/ts/*/embedded.ts`
+3. `npm run build:ts`: TypeScript compiler emits `dist/`
+4. `cp build/*.wasm dist/`: WASM binaries copied for URL-based consumers
 5. At runtime (subpath): `serpentInit(serpentWasm)` → `initModule()` → `loadWasm(source)` → decode gzip+base64 → `WebAssembly.instantiate` → cache in `init.ts`
 6. At runtime (root): `init({ serpent: serpentWasm, sha2: sha2Wasm })` → dispatches to each module's init function via `Promise.all` → same path as step 5 per module
 
-`src/ts/embedded/` is gitignored — these files are build artifacts derived from
-the WASM binaries. There is one source of truth for each binary: the
-AssemblyScript source.
+`src/ts/embedded/` is gitignored; these files are build artifacts derived from the WASM binaries. There is one source of truth for each binary: the AssemblyScript source.
 
 ---
 
 ## Module Relationship Diagrams
 
-### ASM layer — internal import graph
+### ASM layer: internal import graph
 
 Each WASM module is fully independent. No cross-module imports exist.
 
@@ -538,7 +537,7 @@ index.ts
 
 ---
 
-### TS layer — internal import graph
+### TS layer: internal import graph
 
 ```
                                  +---------------------+
@@ -570,8 +569,7 @@ All */embedded.ts files ──────────────────�
 Each module's init function (`serpentInit`, `chacha20Init`, `sha2Init`,
 `sha3Init`, `kyberInit`) calls `initModule()` from `init.ts`, passing a `WasmSource`.
 `initModule()` delegates to `loadWasm(source)` in `loader.ts`. The loader
-infers the loading strategy from the source type — no mode string, no
-knowledge of module names or embedded file paths.
+infers the loading strategy from the source type, with no mode string and no knowledge of module names or embedded file paths.
 
 Pool workers (`serpent/pool-worker.ts`, `chacha20/pool-worker.ts`) instantiate
 their own WASM modules from pre-compiled `WebAssembly.Module` objects passed
@@ -582,8 +580,7 @@ via `postMessage`. They do not use `initModule()` or the main-thread cache.
 ### TS-to-WASM mapping
 
 Each TS wrapper class maps to one WASM module and specific exported functions.
-Tier 2 composition classes are pure TypeScript — they call Tier 1 classes
-rather than WASM functions directly.
+Tier 2 composition classes are pure TypeScript; they call Tier 1 classes rather than WASM functions directly.
 
 **serpent/index.ts → asm/serpent/ (Tier 1: direct WASM callers)**
 
@@ -722,20 +719,19 @@ tree-shakeable loading: `serpentInit(source)`, `chacha20Init(source)`,
 > `new URL('./pool-worker.js', import.meta.url)`. Do not import them as named
 > subpaths.
 
-The root `.` export re-exports everything. Subpath exports allow bundlers to tree-shake at the module level — a consumer importing only `./sha3` does not include the Serpent wrapper classes or their embedded WASM binaries in their bundle.
+The root `.` export re-exports everything. Subpath exports allow bundlers to tree-shake at the module level; a consumer importing only `./sha3` does not include the Serpent wrapper classes or their embedded WASM binaries in their bundle.
 
 The `/embedded` subpaths provide gzip+base64 WASM blobs for zero-config usage. Consumers using URL-based or pre-compiled loading can skip the `/embedded` imports entirely, keeping them out of the bundle.
 
 **Tree-shaking:** `"sideEffects": false` is set in `package.json`. Bundlers that support tree-shaking (webpack, Rollup, esbuild) can eliminate unused modules and their embedded WASM binaries from the final bundle.
 
-**Published:** The npm package includes:
+**Published.** The npm package includes:
 
-- `dist/` — compiled JS, TypeScript declarations, WASM binaries, pool worker scripts, and a subset of consumer-facing API docs for offline use.
-- `CLAUDE.md` — agent-facing project context.
-- `SECURITY.md` — vulnerability disclosure policy.
+- `dist/`: compiled JS, TypeScript declarations, WASM binaries, pool worker scripts, and a subset of consumer-facing API docs for offline use.
+- `CLAUDE.md`: agent-facing project context.
+- `SECURITY.md`: vulnerability disclosure policy.
 
-**Not published:** `src/`, `test/`, `build/`, `scripts/`, `docs/`,
-`.github/`, editor configs.
+**Not published.** `src/`, `test/`, `build/`, `scripts/`, `docs/`, `.github/`, editor configs.
 
 ---
 
@@ -744,7 +740,7 @@ The `/embedded` subpaths provide gzip+base64 WASM blobs for zero-config usage. C
 All offsets start at 0 per module. Independent linear memory. No offsets are
 shared or coordinated across modules.
 
-### Serpent module — 3 pages (192 KB)
+### Serpent module (3 pages, 192 KB)
 
 Source: `src/asm/serpent/buffers.ts`
 
@@ -764,7 +760,7 @@ Source: `src/asm/serpent/buffers.ts`
 
 `wipeBuffers()` zeroes all 10 buffers (key, block pt/ct, nonce, counter, subkeys, work, chunk pt/ct, CBC IV).
 
-### ChaCha20 module — 3 pages (192 KB)
+### ChaCha20 module (3 pages, 192 KB)
 
 Source: `src/asm/chacha20/buffers.ts`
 
@@ -794,7 +790,7 @@ Source: `src/asm/chacha20/buffers.ts`
 
 `wipeBuffers()` zeroes all 15 buffer regions (key, chacha nonce/ctr/block/state, chunk pt/ct, poly key/msg/buf/tag/h/r/rs/s, xchacha nonce/subkey, SIMD work).
 
-### SHA-2 module — 3 pages (192 KB)
+### SHA-2 module (3 pages, 192 KB)
 
 Source: `src/asm/sha2/buffers.ts`
 
@@ -824,7 +820,7 @@ Source: `src/asm/sha2/buffers.ts`
 
 `wipeBuffers()` zeroes all 20 buffer regions (SHA-256 state/block/W/out/input/partial/total, HMAC-256 ipad/opad/inner, SHA-512 state/block/W/out/input/partial/total, HMAC-512 ipad/opad/inner).
 
-### SHA-3 module — 3 pages (192 KB)
+### SHA-3 module (3 pages, 192 KB)
 
 Source: `src/asm/sha3/buffers.ts`
 
@@ -840,7 +836,7 @@ Source: `src/asm/sha3/buffers.ts`
 
 `wipeBuffers()` zeroes all 6 buffer regions (state, rate, absorbed, dsbyte, input, output).
 
-### Kyber module — 3 pages (192 KB)
+### Kyber module (3 pages, 192 KB)
 
 Source: `src/asm/kyber/`
 
@@ -874,9 +870,7 @@ For the full testing methodology and vector corpus, see: [test-suite.md](./test-
 
 ### Gate discipline
 
-Each primitive family has a gate test — the simplest authoritative vector for
-that primitive. The gate must pass before any other tests in that family are
-written or run. Gate tests are annotated with a `// GATE` comment.
+Each primitive family has a gate test: the simplest authoritative vector for that primitive. The gate must pass before any other tests in that family are written or run. Gate tests are annotated with a `// GATE` comment.
 
 ### `init.test.ts` contracts
 
@@ -916,6 +910,7 @@ They are the immutable truth, and must never be modified to make tests pass.
   side channels are a primary threat, a native cryptographic library with
   verified constant-time guarantees will be more appropriate than any
   WASM-based implementation.
+
 ---
 
 > ## Cross-References

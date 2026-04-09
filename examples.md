@@ -4,6 +4,8 @@
 > This document covers the library's full API surface with working examples.
 > Follow the section header links for complete API documentation on each class.
 
+---
+
 ## High Level API
 
 _Safe defaults, authentication built in, no footguns._
@@ -73,7 +75,7 @@ const pt = Seal.decrypt(suite, dk, blob)
 
 ### [SealStream / OpenStream](./sealing#sealstream): streaming encryption
 
-For data arriving in chunks — network streams, file processors, live feeds —
+For data arriving in chunks, such as network streams, file processors, or live feeds,
 use `SealStream` and `OpenStream`. The cipher plugs in identically to `Seal`.
 
 ```typescript
@@ -98,7 +100,7 @@ const pt1     = opener.pull(ct1)
 const ptFinal = opener.finalize(ctFinal)
 ```
 
-Prefer Serpent-256? Swap the cipher object and everything else stays the same:
+To use Serpent-256, swap the cipher object; everything else stays the same:
 
 ```typescript
 import { init, SealStream, OpenStream, SerpentCipher, randomBytes } from 'leviathan-crypto'

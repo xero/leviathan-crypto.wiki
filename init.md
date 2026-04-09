@@ -5,6 +5,15 @@
 > modules that perform cryptographic work, caches them in memory, and makes them
 > available to all wrapper classes.
 
+> ### Table of Contents
+> - [Overview](#overview)
+> - [Security Notes](#security-notes)
+> - [API Reference](#api-reference)
+> - [Usage Examples](#usage-examples)
+> - [Error Conditions](#error-conditions)
+
+---
+
 ## Overview
 
 leviathan-crypto runs all cryptographic computation inside WebAssembly modules.
@@ -254,7 +263,7 @@ await init({ serpent: new URL('https://unpkg.com/leviathan-crypto/dist/serpent.w
 
 ### Pre-compiled module (edge runtimes)
 
-If you have already compiled the binary such as from a KV cache, pass the
+If you have already compiled the binary, for example from a KV cache, pass the
 `WebAssembly.Module` directly:
 
 ```typescript

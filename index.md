@@ -1,5 +1,17 @@
 # Leviathan Crypto Library Documentation Index
 
+> [!NOTE]
+> This index lists every documentation file in the `docs/` directory. Use it as your starting point for the API reference, architecture notes, benchmarks, and correctness audits.
+
+> ### Table of Contents
+> - [Getting Started](#getting-started)
+> - [API Reference](#api-reference)
+> - [Project Documentation](#project-documentation)
+> - [Performance](#performance)
+> - [Algorithm Correctness](#algorithm-correctness)
+
+---
+
 ## Getting Started
 
 | Document | Description |
@@ -94,7 +106,7 @@ See the [benchmark index](./benchmarks) for full results across V8, SpiderMonkey
 
 ---
 
-## Algorithm Correctness and Verifications
+## Algorithm Correctness
 
 See the [audit index](./audits) for a summary of all reviews.
 
