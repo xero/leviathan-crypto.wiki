@@ -87,6 +87,7 @@
 |----------|-------------|
 | [architecture.md](./architecture) | Repository structure, build pipeline, module relationships, buffer layouts, and correctness contract |
 | [test-suite.md](./test-suite) | Test suite structure, vector corpus, and gate discipline |
+| [Security Policy](./security_policy) | Security posture and vulnerability disclosure details |
 | [lexicon](./lexicon) | Glossary of cryptographic terms |
 | [wasm.md](./wasm) | WebAssembly primer in the context of this library |
 | [argon2id.md](./argon2id) | Passphrase-based encryption using Argon2id alongside leviathan primitives |

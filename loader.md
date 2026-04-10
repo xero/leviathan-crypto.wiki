@@ -15,11 +15,11 @@
 
 ## Overview
 
-When you call `init()`, it delegates the work of obtaining and compiling the
+When you call [`init()`](./init), it delegates the work of obtaining and compiling the
 WASM binary to the loader. The loading strategy is inferred from the
 `WasmSource` type, so no mode string is required:
 
-**Embedded string.** gzip-compressed, base64-encoded WASM bundled in the package. Decoded and decompressed at `init()` time using `DecompressionStream`. No network requests. This is the default and simplest option.
+**Embedded string.** gzip-compressed, base64-encoded WASM bundled in the package. Decoded and decompressed at [`init()`](./init) time using `DecompressionStream`. No network requests. This is the default and simplest option.
 
 **URL.** Fetches the `.wasm` file and uses the browser's streaming compilation API. The browser can start compiling while still downloading.
 
