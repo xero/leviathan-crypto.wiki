@@ -448,7 +448,7 @@ const pt0    = opener.pull(ct0)
 const ptLast = opener.finalize(ctLast)
 ```
 
-See [sealing.md](./sealing) for the full `Seal`, `SealStream`, and `OpenStream` API.
+See [aead.md](./aead) for the full `Seal`, `SealStream`, and `OpenStream` API.
 
 ---
 
@@ -664,8 +664,9 @@ cipher.dispose()
 > ## Cross-References
 >
 > - [index](./index) — Project Documentation index
+> - [lexicon](./lexicon) — Glossary of cryptographic terms
 > - [asm_chacha](./asm_chacha) — WASM (AssemblyScript) implementation details for the chacha20 module
-> - [sealing](./sealing) — `Seal`, `SealStream`, `OpenStream`: use `XChaCha20Cipher` as the suite argument
+> - [authenticated encryption](./aead) — `Seal`, `SealStream`, `OpenStream`: use `XChaCha20Cipher` as the suite argument
 > - [serpent](./serpent) — `SerpentCipher`: alternative `CipherSuite` for `Seal` and streaming
 > - [sha2](./sha2) — SHA-2 hashes and HMAC. Needed for Encrypt-then-MAC if using raw ChaCha20
 > - [types](./types) — `AEAD` and `Streamcipher` interfaces implemented by ChaCha20 classes

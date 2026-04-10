@@ -64,7 +64,7 @@ Subpath: `leviathan-crypto/serpent`. See [serpent.md](./serpent).
 ## Stream
 
 Cipher-agnostic streaming encryption using the STREAM construction.
-Subpath: `leviathan-crypto/stream`. See [sealing.md](./sealing).
+Subpath: `leviathan-crypto/stream`. See [aead.md](./aead).
 
 | Export | Kind | Description |
 |--------|------|-------------|

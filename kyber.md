@@ -316,7 +316,7 @@ kem.dispose()
 >
 > - [index](./index) — Project Documentation index
 > - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [sealing](./sealing) — `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`
+> - [authenticated encryption](./aead) — `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`
 > - [ciphersuite](./ciphersuite) — `CipherSuite` interface, `SerpentCipher`, `XChaCha20Cipher`, `KyberSuite`
 > - [kyber_audit](./kyber_audit) — ML-KEM implementation audit
 > - [init](./init) — module initialization and WASM loading

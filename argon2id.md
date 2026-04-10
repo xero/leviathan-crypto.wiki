@@ -296,7 +296,7 @@ xc2.dispose();
 > - [index](./index) — Project Documentation index
 > - [sha2](./sha2) — HKDF-SHA256 for key expansion from Argon2id root keys
 > - [serpent](./serpent) — `SerpentCipher`: Serpent-256 cipher suite (use with `Seal` and Argon2id-derived keys)
-> - [sealing](./sealing) — `Seal`: one-shot AEAD over any `CipherSuite`
+> - [authenticated encryption](./aead) — `Seal`: one-shot AEAD over any `CipherSuite`
 > - [chacha20](./chacha20) — XChaCha20Poly1305: ChaCha20 authenticated encryption (pairs with Argon2id-derived keys)
 > - [utils](./utils) — `randomBytes` for generating salts, `constantTimeEqual` for hash verification
 > - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline

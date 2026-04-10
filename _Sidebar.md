@@ -10,9 +10,10 @@
 - [WASM binary loading](loader)
 
 ## Authenticated Encryption
-- [Seal / SealStream / OpenStream / SealStreamPool](sealing)
-	- `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`
-	- `SerpentCipher`, `XChaCha20Cipher`, `KyberSuite`
+- [AEAD Tools](aead)
+	- [Seal](sealing#seal), [SealStream](sealing#sealstream), [OpenStream](sealing#openstream), [SealStreamPool](sealing#sealstreampool)
+- [CipherSuite](ciphersuite)
+	- [SerpentCipher](ciphersuite#serpentcipher), [XChaCha20Cipher](ciphersuite#xchacha20cipher), [KyberSuite](ciphersuite#kybersuite)
 
 ## Ciphers
 - Serpent-256 [TypeScript](serpent) | [WASM](asm_serpent)
@@ -22,7 +23,7 @@
 
 ## Post-Quantum
 - ML-KEM [TypeScript](kyber)
-	- `MlKem512`, `MlKem768`, `MlKem1024`, `KyberSuite`
+	- `MlKem512`, `MlKem768`, `MlKem1024`
 
 ## Hashing
 - SHA-2 [TypeScript](sha2) | [WASM](asm_sha2)
@@ -39,6 +40,7 @@
 
 ## Project
 - [Library Architecture](architecture)
+- [Lexicon](./lexicon)
 - [Test suite](test-suite)
 - [Demos](https://github.com/xero/leviathan-demos)
 - [Cryptographic Audits](audits)

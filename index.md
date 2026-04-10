@@ -30,7 +30,7 @@
 
 | Module | Description |
 |--------|-------------|
-| [sealing.md](./sealing) | `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`, `SerpentCipher`, `XChaCha20Cipher`, `KyberSuite` |
+| [aead.md](./aead) | `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`, `SerpentCipher`, `XChaCha20Cipher`, `KyberSuite` |
 
 ### Post-Quantum KEM
 
@@ -87,6 +87,7 @@
 |----------|-------------|
 | [architecture.md](./architecture) | Repository structure, build pipeline, module relationships, buffer layouts, and correctness contract |
 | [test-suite.md](./test-suite) | Test suite structure, vector corpus, and gate discipline |
+| [lexicon](./lexicon) | Glossary of cryptographic terms |
 | [wasm.md](./wasm) | WebAssembly primer in the context of this library |
 | [argon2id.md](./argon2id) | Passphrase-based encryption using Argon2id alongside leviathan primitives |
 | [serpent_reference.md](./serpent_reference) | Serpent algorithm: S-boxes, linear transform, round structure, known attacks |

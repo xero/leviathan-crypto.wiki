@@ -10,7 +10,7 @@
 
 _Safe defaults, authentication built in, no footguns._
 
-### [Seal](./sealing#seal): one-shot authenticated encryption
+### [Seal](./aead#seal): one-shot authenticated encryption
 
 One-shot AEAD over any `CipherSuite`. No instantiation, no `dispose()`. Pass the
 cipher object, the key, and the plaintext.
@@ -46,7 +46,7 @@ const pt   = Seal.decrypt(SerpentCipher, key, blob)
 
 ---
 
-### [KyberSuite](./sealing#kybersuite): post-quantum hybrid encryption
+### [KyberSuite](./aead#kybersuite): post-quantum hybrid encryption
 
 Wraps `MlKemBase` and a `CipherSuite` into a hybrid KEM+AEAD suite. The KEM
 encapsulates a fresh shared secret on each encrypt. The inner cipher performs
@@ -73,7 +73,7 @@ const pt = Seal.decrypt(suite, dk, blob)
 
 ---
 
-### [SealStream / OpenStream](./sealing#sealstream): streaming encryption
+### [SealStream / OpenStream](./aead#sealstream): streaming encryption
 
 For data arriving in chunks, such as network streams, file processors, or live feeds,
 use `SealStream` and `OpenStream`. The cipher plugs in identically to `Seal`.
@@ -125,7 +125,7 @@ const ptLast = opener.finalize(ctLast)
 
 ---
 
-### [SealStreamPool](./sealing#sealstreampool): parallel batch encryption
+### [SealStreamPool](./aead#sealstreampool): parallel batch encryption
 
 `SealStreamPool` distributes chunks across Web Workers. Same wire format as
 `SealStream`. Drop-in for large files or batch workloads.
@@ -314,7 +314,7 @@ wipe(key)  // key is now all zeroes
 > *The classes below give you direct access to unauthenticated cipher modes and
 > low-level MAC and KDF primitives. They exist for protocol implementors and
 > advanced use cases. If you are building general-purpose encryption, stop here
-> and use [`Seal`](./sealing#seal) with `SerpentCipher` or `XChaCha20Cipher` instead.*
+> and use [`Seal`](./aead#seal) with `SerpentCipher` or `XChaCha20Cipher` instead.*
 
 ### [SerpentCbc](./serpent): raw CBC mode
 
@@ -428,7 +428,7 @@ cipher.dispose()
 ### [Poly1305](./chacha20): standalone one-time MAC
 
 *The key must never be reused across messages. Reuse allows an attacker to
-recover `r` and forge arbitrary tags. The [AEAD classes](./sealing) handle key derivation
+recover `r` and forge arbitrary tags. The [AEAD classes](./aead) handle key derivation
 automatically. Use them unless you have a specific reason not to.*
 
 ```typescript
@@ -561,4 +561,5 @@ shake.dispose()
 >
 > - [index](./index) — Project Documentation index
 > - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [lexicon](./lexicon) — Glossary of cryptographic terms
 > - [cdn](./cdn) — CDN usage: no bundler required

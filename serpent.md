@@ -159,7 +159,7 @@ const pt0    = opener.pull(ct0)
 const ptLast = opener.finalize(ctLast)
 ```
 
-See [sealing.md](./sealing) for the full `Seal`, `SealStream`, and `OpenStream` API.
+See [aead.md](./aead) for the full `Seal`, `SealStream`, and `OpenStream` API.
 
 ---
 
@@ -507,11 +507,12 @@ cipher.dispose();
 > ## Cross-References
 >
 > - [index](./index) — Project Documentation index
+> - [lexicon](./lexicon) — Glossary of cryptographic terms
 > - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [asm_serpent](./asm_serpent) — WASM implementation details and buffer layout
 > - [serpent_reference](./serpent_reference) — algorithm specification, S-boxes, linear transform, and known attacks
 > - [serpent_audit](./serpent_audit) — security audit findings (correctness, side-channel analysis)
-> - [sealing](./sealing) — `Seal`, `SealStream`, `OpenStream`: use `SerpentCipher` as the suite argument
+> - [authenticated encryption](./aead) — `Seal`, `SealStream`, `OpenStream`: use `SerpentCipher` as the suite argument
 > - [chacha20](./chacha20) — `XChaCha20Cipher`: alternative `CipherSuite` for `Seal` and streaming
 > - [sha2](./sha2) — HMAC-SHA256 and HKDF used internally by `SerpentCipher`
 > - [types](./types) — `Blockcipher`, `Streamcipher`, and `AEAD` interfaces implemented by Serpent classes

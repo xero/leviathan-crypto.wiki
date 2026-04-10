@@ -156,4 +156,5 @@ If you want the same import style as the npm docs, add one before your module sc
 >
 > - [index](./index) — Project Documentation index
 > - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
+> - [lexicon](./lexicon) — Glossary of cryptographic terms
 > - [examples](./examples) — Code examples for every primitive

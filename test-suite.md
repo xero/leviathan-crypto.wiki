@@ -174,12 +174,13 @@ All tests run in three browsers: Chromium, Firefox, and WebKit.
 > ## Cross-References
 >
 > - [index](./index) — Project Documentation index
+> - [lexicon](./lexicon) — Glossary of cryptographic terms
 > - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
 > - [serpent](./serpent) — Serpent-256 TypeScript API (tested primitives)
 > - [chacha20](./chacha20) — ChaCha20/Poly1305 TypeScript API (tested primitives)
 > - [sha2](./sha2) — SHA-2/HMAC/HKDF TypeScript API (tested primitives)
 > - [sha3](./sha3) — SHA-3/SHAKE TypeScript API (tested primitives)
-> - [sealing](./sealing) — SealStream, OpenStream, SealStreamPool (tested primitives)
+> - [authenticated encryption](./aead) — SealStream, OpenStream, SealStreamPool (tested primitives)
 > - [loader](./loader) — WASM binary loading strategies (tested in unit + e2e)
 > - [fortuna](./fortuna) — Fortuna CSPRNG (tested primitive)
 > - [utils](./utils) — encoding utilities and `constantTimeEqual` (tested primitives)

@@ -139,7 +139,8 @@ it unconditionally after finalize.
 >
 > - [index](./index) — Project Documentation index
 > - [architecture](./architecture) — architecture overview, module relationships, buffer layouts, and build pipeline
-> - [sealing](./sealing) — `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`
+> - [lexicon](./lexicon) — Glossary of cryptographic terms
+> - [authenticated encryption](./aead) — `Seal`, `SealStream`, `OpenStream`, `SealStreamPool`
 > - [serpent](./serpent) — Serpent-256 TypeScript API and raw primitives
 > - [chacha20](./chacha20) — ChaCha20 TypeScript API and raw primitives
 > - [kyber](./kyber) — ML-KEM key encapsulation and `KyberSuite`

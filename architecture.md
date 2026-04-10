@@ -916,13 +916,14 @@ They are the immutable truth, and must never be modified to make tests pass.
 > ## Cross-References
 >
 > - [index](./index) — Project Documentation index
+> - [lexicon](./lexicon) — Glossary of cryptographic terms
 > - [test-suite](./test-suite) — testing methodology, vector corpus, and gate discipline
 > - [init](./init) — `init()` API, `WasmSource`, and idempotent behavior
 > - [loader](./loader) — internal WASM binary loading strategies
 > - [wasm](./wasm) — WebAssembly primer: modules, instances, memory, and the init gate
 > - [types](./types) — public TypeScript interfaces and `CipherSuite`
 > - [utils](./utils) — encoding helpers, `constantTimeEqual`, `wipe`, `randomBytes`
-> - [sealing](./sealing) — SealStream, OpenStream, SealStreamPool, wire format
+> - [authenticated encryption](./aead) — SealStream, OpenStream, SealStreamPool, wire format
 > - [serpent](./serpent) — Serpent-256 TypeScript API, SerpentCipher
 > - [chacha20](./chacha20) — ChaCha20/Poly1305 TypeScript API, XChaCha20Cipher
 > - [sha2](./sha2) — SHA-2 hashes, HMAC, and HKDF TypeScript API
