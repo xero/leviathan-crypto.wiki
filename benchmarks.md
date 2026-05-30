@@ -10,6 +10,7 @@ SIMD performance results across V8, SpiderMonkey, and JavaScriptCore.
 |---|---|
 | [serpent_simd_bench](./serpent_simd_bench) | Serpent-256 CTR and CBC-decrypt, scalar vs 4-wide SIMD across all three engines |
 | [chacha_simd_bench](./chacha_simd_bench) | ChaCha20 4-wide inter-block parallelism, scalar vs SIMD, including documented negative result for intra-block approach |
+| [p256_perf](./p256_perf) | ECDSA-P256 math-level optimizations: Strauss-Shamir verify, windowed-then-safegcd scalarInv, Comba feSqr investigated and rejected by measurement. ecdsaSign -73%, ecdsaVerify -87% versus baseline. |
 
 ---
 
@@ -18,5 +19,4 @@ SIMD performance results across V8, SpiderMonkey, and JavaScriptCore.
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
-
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |

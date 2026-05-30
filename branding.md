@@ -103,5 +103,4 @@ Source: [logo.svg](./logo.svg)
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
-
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |

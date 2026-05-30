@@ -45,26 +45,26 @@ const pt   = Seal.decrypt(SerpentCipher, key, blob)
 
 ---
 
-### [KyberSuite](./aead#kybersuite): post-quantum hybrid encryption
+### [MlKemSuite](./aead#mlkemsuite): post-quantum hybrid encryption
 
-`KyberSuite` wraps an ML-KEM instance and a `CipherSuite` into a hybrid KEM+AEAD suite. Each call to `encrypt` creates a fresh shared secret via the KEM, then the inner cipher performs AEAD. The KEM ciphertext is prepended to the blob automatically.
+`MlKemSuite` wraps an ML-KEM instance and a `CipherSuite` into a hybrid KEM+AEAD suite. Each call to `encrypt` creates a fresh shared secret via the KEM, then the inner cipher performs AEAD. The KEM ciphertext is prepended to the blob automatically.
 
 ```typescript
-import { init, Seal, KyberSuite, MlKem768, XChaCha20Cipher } from 'leviathan-crypto'
-import { kyberWasm }    from 'leviathan-crypto/kyber/embedded'
+import { init, Seal, MlKemSuite, MlKem768, XChaCha20Cipher } from 'leviathan-crypto'
+import { mlkemWasm }    from 'leviathan-crypto/mlkem/embedded'
 import { sha3Wasm }     from 'leviathan-crypto/sha3/embedded'
 import { chacha20Wasm } from 'leviathan-crypto/chacha20/embedded'
 import { sha2Wasm }     from 'leviathan-crypto/sha2/embedded'
 
-await init({ kyber: kyberWasm, sha3: sha3Wasm, chacha20: chacha20Wasm, sha2: sha2Wasm })
+await init({ mlkem: mlkemWasm, sha3: sha3Wasm, chacha20: chacha20Wasm, sha2: sha2Wasm })
 
-const suite = KyberSuite(new MlKem768(), XChaCha20Cipher)
+const suite = MlKemSuite(new MlKem768(), XChaCha20Cipher)
 const { encapsulationKey: ek, decapsulationKey: dk } = suite.keygen()
 
-// sender — encrypts with the public key
+// sender, encrypts with the public key
 const blob = Seal.encrypt(suite, ek, plaintext)
 
-// recipient — decrypts with the private key
+// recipient, decrypts with the private key
 const pt = Seal.decrypt(suite, dk, blob)
 ```
 
@@ -144,6 +144,34 @@ pool.destroy()
 
 ---
 
+### [Sign](./signing): one-shot signature envelope
+
+`Sign` parallels `Seal` for signatures: pass a `SignatureSuite` and key material, get back a v3 envelope that any verifier with the public key can authenticate. `Sign.verify` throws `SigningError` on a bad signature (mirroring `Seal.decrypt`); the raw primitive `Ed25519.verify` returns a boolean instead.
+
+```typescript
+import { init, Sign, Ed25519Suite } from 'leviathan-crypto'
+import { ed25519Wasm } from 'leviathan-crypto/ed25519/embedded'
+
+await init({ ed25519: ed25519Wasm })
+
+const { pk, sk } = Ed25519Suite.keygen()
+const msg = new TextEncoder().encode('hello world')
+const ctx = new Uint8Array()                       // empty per-call ctx
+const blob = Sign.sign(Ed25519Suite, sk, msg, ctx)
+//   blob = [suite_byte][ctx_len][ctx][payload_len:u32 BE][payload][sig]
+
+try {
+  const recovered = Sign.verify(Ed25519Suite, pk, blob, ctx)
+  console.log(new TextDecoder().decode(recovered))  // hello world
+} catch {
+  // bad signature, wrong key, or tampered envelope
+}
+```
+
+Streaming over chunked input requires a `StreamableSignatureSuite` (prehash variants like `Ed25519PreHashSuite`, the ML-DSA / SLH-DSA prehash suites, or any hybrid composite). Pure `Ed25519Suite` is rejected by `SignStream` / `VerifyStream` at the type level, by design. See [signing.md](./signing) for the `Sign` / `SignStream` / `VerifyStream` API and [signaturesuite.md](./signaturesuite) for the full 22-suite catalog including ML-DSA, SLH-DSA, ECDSA-P256, classical+PQ hybrids, and PQ-only hybrids.
+
+---
+
 ### Post-quantum key encapsulation with ML-KEM
 
 ML-KEM provides post-quantum key encapsulation. The sender encapsulates a
@@ -152,24 +180,24 @@ recovers the same shared secret using their private decapsulation key.
 
 ```typescript
 import { init, MlKem768 } from 'leviathan-crypto'
-import { kyberWasm } from 'leviathan-crypto/kyber/embedded'
+import { mlkemWasm } from 'leviathan-crypto/mlkem/embedded'
 import { sha3Wasm }  from 'leviathan-crypto/sha3/embedded'
 
-await init({ kyber: kyberWasm, sha3: sha3Wasm })
+await init({ mlkem: mlkemWasm, sha3: sha3Wasm })
 
 const kem = new MlKem768()
 
-// keygen — once, store securely
+// keygen, once, store securely
 const { encapsulationKey, decapsulationKey } = kem.keygen()
 
-// sender — has only encapsulationKey
+// sender, has only encapsulationKey
 const { ciphertext, sharedSecret: senderSecret } = kem.encapsulate(encapsulationKey)
 
-// recipient — has decapsulationKey
+// recipient, has decapsulationKey
 const recipientSecret = kem.decapsulate(decapsulationKey, ciphertext)
 
 // senderSecret and recipientSecret are identical 32-byte values
-// use as a symmetric key input: derive with HKDF or pass directly to KyberSuite
+// use as a symmetric key input: derive with HKDF or pass directly to MlKemSuite
 kem.dispose()
 ```
 
@@ -177,21 +205,21 @@ To combine classical and post-quantum security, pair an X25519 shared secret wit
 
 ```typescript
 import { init, MlKem768, HKDF_SHA256 } from 'leviathan-crypto'
-import { kyberWasm } from 'leviathan-crypto/kyber/embedded'
+import { mlkemWasm } from 'leviathan-crypto/mlkem/embedded'
 import { sha3Wasm }  from 'leviathan-crypto/sha3/embedded'
 import { sha2Wasm }  from 'leviathan-crypto/sha2/embedded'
 
-await init({ kyber: kyberWasm, sha3: sha3Wasm, sha2: sha2Wasm })
+await init({ mlkem: mlkemWasm, sha3: sha3Wasm, sha2: sha2Wasm })
 
 // x25519SharedSecret: 32 bytes from WebCrypto ECDH
 const kem = new MlKem768()
 const { encapsulationKey, decapsulationKey } = kem.keygen()
-const { ciphertext, sharedSecret: kyberSecret } = kem.encapsulate(encapsulationKey)
+const { ciphertext, sharedSecret: mlkemSecret } = kem.encapsulate(encapsulationKey)
 
 const hkdf     = new HKDF_SHA256()
 const combined = new Uint8Array(64)
 combined.set(x25519SharedSecret, 0)
-combined.set(kyberSecret, 32)
+combined.set(mlkemSecret, 32)
 
 const hybridKey = hkdf.derive(combined, salt, info, 32)
 
@@ -209,7 +237,7 @@ const ekValid = kem.checkEncapsulationKey(encapsulationKey)
 const dkValid = kem.checkDecapsulationKey(decapsulationKey)
 
 if (!ekValid || !dkValid) {
-  throw new Error('Key validation failed — key may be corrupted')
+  throw new Error('Key validation failed, key may be corrupted')
 }
 
 kem.dispose()
@@ -225,7 +253,7 @@ layout, see the [usage example](./ratchet#usage-example) and
 [bilateral chain exchange](./ratchet#bilateral-chain-exchange)
 sections of the ratchet guide.
 
-**`ratchetInit(sharedSecret, context?)`** — derive the initial root key
+**`ratchetInit(sharedSecret, context?)`.** derive the initial root key
 and both chain keys from a shared secret established out of band.
 
 ```typescript
@@ -238,7 +266,7 @@ await init({ sha2: sha2Wasm })
 const { rootKey, sendChainKey, recvChainKey } = ratchetInit(sharedSecret)
 ```
 
-**`KDFChain`** — stateful per-message KDF. Each `step()` advances the
+**`KDFChain`.** stateful per-message KDF. Each `step()` advances the
 chain and returns a single-use 32-byte message key. `stepWithCounter()`
 returns the key and the post-step counter atomically.
 
@@ -254,7 +282,7 @@ const { key: msgKey2, counter } = chain.stepWithCounter()  // counter 2
 chain.dispose()
 ```
 
-**`kemRatchetEncap` / `kemRatchetDecap`** — advance the root key with a
+**`kemRatchetEncap` / `kemRatchetDecap`.** advance the root key with a
 fresh ML-KEM encapsulation. Both sides arrive at the same pair of chain
 keys; Alice's send chain is Bob's receive chain and vice versa.
 
@@ -267,7 +295,7 @@ import {
   constantTimeEqual,
 } from 'leviathan-crypto'
 
-await init({ sha2: sha2Wasm, kyber: kyberWasm, sha3: sha3Wasm })
+await init({ sha2: sha2Wasm, mlkem: mlkemWasm, sha3: sha3Wasm })
 
 const kem = new MlKem768()
 
@@ -289,7 +317,7 @@ console.log(constantTimeEqual(alice.recvChainKey, bob.sendChainKey))  // => true
 kem.dispose()
 ```
 
-**`SkippedKeyStore`** — caches message keys for out-of-order delivery.
+**`SkippedKeyStore`.** caches message keys for out-of-order delivery.
 `resolve()` returns a `ResolveHandle`; settle with `commit()` on
 successful decrypt (wipes the key) or `rollback()` on auth failure
 (preserves the key for a legitimate retry at the same counter).
@@ -302,15 +330,15 @@ const store = new SkippedKeyStore({ maxCacheSize: 100, maxSkipPerResolve: 50 })
 const handle = store.resolve(chain, incomingCounter)
 try {
   const plaintext = Seal.decrypt(cipher, handle.key, ciphertext)
-  handle.commit()        // success — key is wiped
+  handle.commit()        // success, key is wiped
   return plaintext
 } catch (e) {
-  handle.rollback()      // auth failed — key returns to the store
+  handle.rollback()      // auth failed, key returns to the store
   throw e
 }
 ```
 
-**`RatchetKeypair`** — single-use ek/dk wrapper for the decap side. The
+**`RatchetKeypair`.** single-use ek/dk wrapper for the decap side. The
 dk is wiped automatically after the one permitted `decap` call.
 
 ```typescript
@@ -761,13 +789,20 @@ shake.dispose()
 
 ---
 
+## Content-Security-Policy
+
+Running under a strict CSP needs `'wasm-unsafe-eval'` for WASM compilation, and `worker-src` for `SealStreamPool`. The full directive reference, minimal copy-paste policies, and the per-engine behavior of the pool worker live in [csp.md](./csp).
+
+---
+
 
 ## Cross-References
 
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
 | [lexicon](./lexicon) | Glossary of cryptographic terms |
 | [cdn](./cdn) | CDN usage: no bundler required |
+| [csp](./csp) | Content-Security-Policy: required directives and per-engine pool behavior |
 

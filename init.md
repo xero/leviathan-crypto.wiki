@@ -32,14 +32,15 @@ error telling you exactly which module to load.
 
 ## Security Notes
 
-**WASM runs outside the JavaScript JIT.** Cryptographic code executes in
-WebAssembly, which provides more predictable execution timing than optimized
-JavaScript. This reduces the risk of timing side-channels introduced by the
-JIT compiler.
+**Cryptographic code executes in WebAssembly.** See
+[architecture.md §WebAssembly is the deployment vehicle](./architecture#webassembly-is-the-deployment-vehicle)
+and [architecture.md §Where defense ends](./architecture#where-defense-ends)
+for the canonical WASM side-channel posture.
 
-**Each module gets its own linear memory.** Every WASM module receives 3 pages
-(192 KB) of independent memory. Key material in one module cannot be read by
-another. There is no shared memory between modules.
+**Each module gets its own linear memory.** Every WASM module receives a few
+64 KB pages of independent memory (3 pages for most modules, 4 for AES due to
+the GCM-SIV state). Key material in one module cannot be read by another.
+There is no shared memory between modules.
 
 **No silent auto-initialization.** Every wrapper class checks that its backing
 module has been initialized. If it has not, the class throws immediately rather
@@ -53,23 +54,35 @@ auditable.
 ### Types
 
 ```typescript
-type Module = 'serpent' | 'chacha20' | 'sha2' | 'sha3' | 'keccak' | 'kyber'
+type Module = 'aes' | 'serpent' | 'chacha20' | 'sha2' | 'sha3' | 'keccak' | 'mlkem' | 'mldsa' | 'slhdsa' | 'blake3' | 'curve25519' | 'p256'
 ```
 
 The WASM module families. Each one backs a group of related classes.
-`'keccak'` is an alias for `'sha3'` — same WASM binary, same instance slot.
+`'keccak'` is an alias for `'sha3'`, same WASM binary, same instance slot.
+`'ed25519'` and `'x25519'` are aliases for `'curve25519'`, same WASM
+binary, same instance slot.
 
 | Module | Classes it enables |
 |---|---|
+| `'aes'` | `AES`, `AESCbc`, `AESCtr`, `AESGCM`, `AESGCMSIV`, `AESGenerator` |
+| `'aes'` + `'sha2'` | `AESGCMSIVCipher`, `Seal` (with `AESGCMSIVCipher`), `SealStream`, `OpenStream`, see [aead.md](./aead) |
 | `'serpent'` | `Serpent`, `SerpentCbc`, `SerpentCtr` |
-| `'serpent'` + `'sha2'` | `SerpentCipher`, `Seal` (with `SerpentCipher`), `SealStream`, `OpenStream` — see [aead.md](./aead) |
-| `Fortuna` combinations | `Fortuna` accepts a `Generator` + `HashFn` pair. Valid module combinations: `'serpent' + 'sha2'`, `'serpent' + 'sha3'`, `'chacha20' + 'sha2'`, `'chacha20' + 'sha3'`. See [fortuna.md](./fortuna). |
+| `'serpent'` + `'sha2'` | `SerpentCipher`, `Seal` (with `SerpentCipher`), `SealStream`, `OpenStream`, see [aead.md](./aead) |
+| `Fortuna` combinations | `Fortuna` accepts a `Generator` + `HashFn` pair. Valid module combinations: `'aes' + 'sha2'`, `'aes' + 'sha3'`, `'serpent' + 'sha2'`, `'serpent' + 'sha3'`, `'chacha20' + 'sha2'`, `'chacha20' + 'sha3'`. See [fortuna.md](./fortuna). |
 | `'chacha20'` | `ChaCha20`, `ChaCha20Poly1305`, `XChaCha20Poly1305` |
-| `'chacha20'` + `'sha2'` | `XChaCha20Cipher`, `Seal` (with `XChaCha20Cipher`), `SealStream`, `OpenStream` — see [aead.md](./aead) |
+| `'chacha20'` + `'sha2'` | `XChaCha20Cipher`, `Seal` (with `XChaCha20Cipher`), `SealStream`, `OpenStream`, see [aead.md](./aead) |
 | `'sha2'` | `SHA256`, `SHA384`, `SHA512`, `HMAC` (SHA-2 based), `HKDF` |
 | `'sha3'` / `'keccak'` | `SHA3_224`, `SHA3_256`, `SHA3_384`, `SHA3_512`, `SHAKE128`, `SHAKE256` |
-| `'kyber'` | `MlKem512`, `MlKem768`, `MlKem1024` (also requires `'sha3'`) — see [kyber.md](./kyber) |
-| `'kyber'` + `'sha3'` + inner cipher modules | `KyberSuite`, `MlKem512`, `MlKem768`, `MlKem1024` — see [kyber.md](./kyber) |
+| `'blake3'` | `BLAKE3`, `BLAKE3Stream`, `BLAKE3KeyedHash`, `BLAKE3KeyedHashStream`, `BLAKE3DeriveKey`, `BLAKE3DeriveKeyStream`, `BLAKE3OutputReader`, see [blake3.md](./blake3) |
+| `'mlkem'` + `'sha3'` | `MlKem512`, `MlKem768`, `MlKem1024`, see [mlkem.md](./mlkem) |
+| `'mlkem'` + `'sha3'` + inner cipher modules | `MlKemSuite` (hybrid KEM+AEAD factory), see [mlkem.md](./mlkem) |
+| `'mldsa'` + `'sha3'` | `MlDsa44`, `MlDsa65`, `MlDsa87` (pure ML-DSA + HashML-DSA with SHA-3 / SHAKE pre-hash), see [mldsa.md](./mldsa) |
+| `'mldsa'` + `'sha3'` + `'sha2'` | `MlDsa44`, `MlDsa65`, `MlDsa87` (HashML-DSA with a SHA-2 family pre-hash; sha2 only required when `ph` is `'SHA2-*'`) |
+| `'slhdsa'` (+`'sha3'` / `'sha2'` for prehash) | `SlhDsa128f`, `SlhDsa192f`, `SlhDsa256f` (pure SLH-DSA + HashSLH-DSA), see [slhdsa.md](./slhdsa) |
+| `'curve25519'` / `'ed25519'` / `'x25519'` | `Ed25519` (pure + Ed25519ph), `X25519` (Curve25519 DH), see [ed25519.md](./ed25519) and [x25519.md](./x25519). `'ed25519'` and `'x25519'` are aliases that resolve to the underlying `curve25519` slot. |
+| `'curve25519'` + `'sha2'` | `Ed25519PreHashSuite` (Ed25519ph via `Sign` / `SignStream` / `VerifyStream`) |
+| `'p256'` | `EcdsaP256` (classical ECDSA over NIST P-256, FIPS 186-5 §6, hedged-or-deterministic K per RFC 6979 §3.2 + `draft-irtf-cfrg-det-sigs-with-noise-05`), see [ecdsa-p256.md](./ecdsa-p256) |
+| `'p256'` + `'sha2'` | `EcdsaP256Suite` (via `Sign` / `SignStream` / `VerifyStream`) |
 
 ```typescript
 type WasmSource = string | URL | ArrayBuffer | Uint8Array
@@ -89,10 +102,20 @@ the type:
 | `Response` | Streaming compilation via `WebAssembly.instantiateStreaming`. |
 | `PromiseLike<WasmSource>` | Awaited and re-dispatched by the resolved runtime type. |
 
-Any `PromiseLike<WasmSource>` is accepted — `Promise<ArrayBuffer>`,
+Any `PromiseLike<WasmSource>` is accepted, `Promise<ArrayBuffer>`,
 `Promise<Uint8Array>`, `Promise<string>`, a `fetch()` response promise, and
 nested thenables up to depth 3 all resolve transparently. See
 [loader.md](./loader) for details.
+
+```typescript
+type InitInput = Partial<Record<Module | 'ed25519' | 'x25519', WasmSource>>
+```
+
+The top-level `init()` parameter type. Each key is a module name (any
+`Module` value plus the `'ed25519'` and `'x25519'` aliases); each value is
+the `WasmSource` to load that module from. Keys are optional, only modules
+present in the object are loaded. The two aliases resolve to the underlying
+`curve25519` slot and are de-duped if given identical sources.
 
 ---
 
@@ -101,9 +124,7 @@ nested thenables up to depth 3 all resolve transparently. See
 #### init()
 
 ```typescript
-async function init(
-  sources: Partial<Record<Module, WasmSource>>,
-): Promise<void>
+async function init(sources: InitInput): Promise<void>
 ```
 
 Initializes one or more WASM modules. Pass an object mapping module names to
@@ -118,12 +139,19 @@ Each module subpath exports its own init function for tree-shakeable imports.
 These take a single `WasmSource` argument.
 
 ```typescript
+async function aesInit(source: WasmSource): Promise<void>
 async function serpentInit(source: WasmSource): Promise<void>
 async function chacha20Init(source: WasmSource): Promise<void>
 async function sha2Init(source: WasmSource): Promise<void>
 async function sha3Init(source: WasmSource): Promise<void>
 async function keccakInit(source: WasmSource): Promise<void>
-async function kyberInit(source: WasmSource): Promise<void>
+async function mlkemInit(source: WasmSource): Promise<void>
+async function mldsaInit(source: WasmSource): Promise<void>
+async function slhdsaInit(source: WasmSource): Promise<void>
+async function blake3Init(source: WasmSource): Promise<void>
+async function ed25519Init(source: WasmSource): Promise<void>  // alias for curve25519
+async function x25519Init(source: WasmSource): Promise<void>   // alias for curve25519
+async function ecdsaP256Init(source: WasmSource): Promise<void>
 ```
 
 Each function initializes only its own WASM module, keeping other modules out
@@ -138,20 +166,42 @@ ready-to-use `WasmSource`:
 
 | Subpath | Export |
 |---|---|
+| `leviathan-crypto/aes/embedded` | `aesWasm` |
 | `leviathan-crypto/serpent/embedded` | `serpentWasm` |
 | `leviathan-crypto/chacha20/embedded` | `chacha20Wasm` |
 | `leviathan-crypto/sha2/embedded` | `sha2Wasm` |
 | `leviathan-crypto/sha3/embedded` | `sha3Wasm` |
 | `leviathan-crypto/keccak/embedded` | `keccakWasm` |
-| `leviathan-crypto/kyber/embedded` | `kyberWasm` |
+| `leviathan-crypto/mlkem/embedded` | `mlkemWasm` |
+| `leviathan-crypto/mldsa/embedded` | `mldsaWasm` |
+| `leviathan-crypto/slhdsa/embedded` | `slhdsaWasm` |
+| `leviathan-crypto/blake3/embedded` | `blake3Wasm` |
+| `leviathan-crypto/ed25519/embedded` | `ed25519Wasm` (alias for `curve25519Wasm`) |
+| `leviathan-crypto/x25519/embedded` | `x25519Wasm` (alias for `curve25519Wasm`) |
+| `leviathan-crypto/ecdsa/embedded` | `p256Wasm` / `ecdsaP256Wasm` (both resolve to the same blob) |
 
 `keccakWasm` and `sha3Wasm` are the same gzip+base64 blob. Both point to `sha3.wasm`.
 
 > [!NOTE]
-> `MlKem512`, `MlKem768`, and `MlKem1024` require both `kyber` and `sha3`
-> (or `keccak`) to be initialized. The kyber module handles polynomial arithmetic.
+> `MlKem512`, `MlKem768`, and `MlKem1024` require both `mlkem` and `sha3`
+> (or `keccak`) to be initialized. The mlkem module handles polynomial arithmetic.
 > The sha3 module provides the Keccak sponge operations used for key generation
 > and encapsulation.
+
+> [!NOTE]
+> `MlDsa44`, `MlDsa65`, and `MlDsa87` require both `mldsa` and `sha3` to be
+> initialized. The mldsa module handles polynomial arithmetic, NTT, and
+> rejection sampling. The sha3 module provides SHAKE128 (matrix expansion),
+> SHAKE256 (noise expansion, masking, message representative, SampleInBall),
+> and the SHA-3 fixed-output digests for HashML-DSA pre-hash.
+>
+> `sha2` is additionally required only when calling `signHash` /
+> `verifyHash` with a SHA-2 family pre-hash (`'SHA2-224'`, `'SHA2-256'`,
+> `'SHA2-384'`, `'SHA2-512'`, `'SHA2-512/224'`, `'SHA2-512/256'`).
+> Pure ML-DSA and HashML-DSA with SHA-3 or SHAKE pre-hashes work with just
+> `init({ mldsa, sha3 })`. Calling a SHA-2 pre-hash without sha2 initialized
+> throws a clear error rather than silently misbehaving. See
+> [mldsa.md](./mldsa).
 
 ---
 
@@ -170,28 +220,31 @@ both `init.ts` and the root barrel.
 
 ---
 
-#### getInstance()
+#### getInstance() `@internal`
 
 ```typescript
 function getInstance(mod: Module): WebAssembly.Instance
 ```
 
 Returns the cached WebAssembly instance for a module. Used internally by
-wrapper classes. You do not normally need to call this yourself.
+wrapper classes. **Not exported from the `leviathan-crypto` root barrel**,
+the wrapper classes consume it directly within the package. Documented here
+for completeness; consumers do not normally need to call it.
 
 Throws `'leviathan-crypto: call init({ <mod>: ... }) before using this class'`
 if the module has not been initialized.
 
 ---
 
-#### compileWasm()
+#### compileWasm() `@internal`
 
 ```typescript
 async function compileWasm(source: WasmSource): Promise<WebAssembly.Module>
 ```
 
 Compiles a `WasmSource` to a `WebAssembly.Module` without instantiating it.
-Used by pool infrastructure to send compiled modules to workers. See
+Used by pool infrastructure to send compiled modules to workers. **Not
+exported from the `leviathan-crypto` root barrel.** See
 [loader.md](./loader) for details.
 
 ---
@@ -223,6 +276,35 @@ import { serpentWasm } from 'leviathan-crypto/serpent/embedded'
 await serpentInit(serpentWasm)
 ```
 
+### ECDSA-P256 init
+
+The `EcdsaP256` class and `EcdsaP256Suite` both need the `p256`
+module; the suite additionally needs `sha2` for the TS-side
+SHA-256 prehash. Pure-class callers who hand a pre-computed
+digest to `EcdsaP256.sign(sk, pk, msgHash, rnd)` only need
+`p256`.
+
+```typescript
+import { init }     from 'leviathan-crypto'
+import { p256Wasm } from 'leviathan-crypto/ecdsa/embedded'
+import { sha2Wasm } from 'leviathan-crypto/sha2/embedded'
+
+await init({ p256: p256Wasm, sha2: sha2Wasm })
+```
+
+Or via the subpath init for tree-shakeable imports:
+
+```typescript
+import { ecdsaP256Init } from 'leviathan-crypto/ecdsa'
+import { p256Wasm }      from 'leviathan-crypto/ecdsa/embedded'
+
+await ecdsaP256Init(p256Wasm)
+```
+
+The embedded subpath exports the same blob under two names
+(`p256Wasm` matches the WASM module name; `ecdsaP256Wasm` reads
+more naturally in the ecdsa subpath context).
+
 ### Keccak alias (for ML-KEM)
 
 `'keccak'` is an alias for `'sha3'`. Both resolve to the same WASM binary and
@@ -234,8 +316,8 @@ import { init } from 'leviathan-crypto'
 import { keccakWasm } from 'leviathan-crypto/keccak/embedded'
 
 await init({ keccak: keccakWasm })
-// isInitialized('sha3') === true — same slot
-// isInitialized('keccak') === true — alias resolves symmetrically
+// isInitialized('sha3') === true, same slot
+// isInitialized('keccak') === true, alias resolves symmetrically
 ```
 
 Or via the subpath directly:
@@ -284,7 +366,7 @@ if (!isInitialized('sha2')) {
 |---|---|
 | Using a class before calling `init()` | Throws: `"leviathan-crypto: call init({ ${mod}: ... }) before using this class"` |
 | Invalid `WasmSource` (null, number, etc.) | Throws: `TypeError` with a descriptive message |
-| Empty string source | Throws: `"leviathan-crypto: invalid WasmSource — empty string"` |
+| Empty string source | Throws: `"leviathan-crypto: invalid WasmSource, empty string"` |
 | Calling `init()` for an already-loaded module | No error. Module is silently skipped. |
 
 ---
@@ -295,7 +377,7 @@ if (!isInitialized('sha2')) {
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
 | [loader](./loader) | WASM binary loading strategies (internal details) |
 | [wasm](./wasm) | WebAssembly primer: modules, instances, memory, and the init gate |
 

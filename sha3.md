@@ -10,6 +10,7 @@ Covers the SHA-3 hash functions (SHA3-224 through SHA3-512) and the SHAKE extend
 > - [Module Init](#module-init)
 > - [API Reference](#api-reference)
 > - [Incremental XOF API](#incremental-xof-api-absorb--squeeze--reset)
+> - [Streaming Classes](#streaming-classes)
 > - [SHA3_256Hash](#sha3_256hash)
 > - [Usage Examples](#usage-examples)
 > - [Error Conditions](#error-conditions)
@@ -52,11 +53,11 @@ secret. SHA-3's sponge construction makes this impossible.
 - **Length extension immunity.** Unlike SHA-2, the SHA-3 sponge construction does
   not leak enough internal state for length extension attacks. Computing
   `SHA3(secret + message)` does not let an attacker forge `SHA3(secret + message + extra)`.
-  That said, **HMAC is still the correct way to build a MAC** — do not use raw
+  That said, **HMAC is still the correct way to build a MAC.** do not use raw
   `SHA3(key + message)` as a MAC construction, even though it is not vulnerable to
   length extension. HMAC provides a formally proven security reduction.
 
-- **SHAKE output is unbounded.** SHAKE128 and SHAKE256 are full XOFs — output
+- **SHAKE output is unbounded.** SHAKE128 and SHAKE256 are full XOFs, output
   length is unbounded. Request any number of bytes via `hash()`, or drive the
   sponge directly with `absorb()` / `squeeze()`. The only constraint is
   `outputLength >= 1`.
@@ -111,7 +112,7 @@ import { keccakInit, SHAKE256, SHA3_256 } from 'leviathan-crypto/keccak'
 import { keccakWasm } from 'leviathan-crypto/keccak/embedded'
 
 await keccakInit(keccakWasm)
-// isInitialized('sha3') === true — same slot
+// isInitialized('sha3') === true, same slot
 ```
 
 Use the `keccak` subpath when the consuming context (such as ML-KEM) makes the
@@ -206,7 +207,7 @@ class SHA3_512 {
 
 ### SHAKE128
 
-Extendable-output function (XOF). Produces **variable-length** output — any
+Extendable-output function (XOF). Produces **variable-length** output, any
 number of bytes you request. 128-bit security level.
 
 > [!CAUTION]
@@ -230,7 +231,7 @@ class SHAKE128 {
 |--------|-------------|
 | `hash(msg, outputLength)` | One-shot: reset, absorb, squeeze. Safe on a dirty instance. |
 | `absorb(msg)` | Feed data into the sponge. Chainable. Throws if called after `squeeze()`. |
-| `squeeze(n)` | Pull `n` bytes of XOF output. Output is contiguous — `squeeze(a)` followed by `squeeze(b)` yields bytes `[0, a)` and `[a, a+b)` of the XOF stream. |
+| `squeeze(n)` | Pull `n` bytes of XOF output. Output is contiguous, `squeeze(a)` followed by `squeeze(b)` yields bytes `[0, a)` and `[a, a+b)` of the XOF stream. |
 | `reset()` | Return to a fresh, zeroed state. Chainable. Safe at any point. Does not release the sha3 exclusivity token. |
 | `dispose()` | Zero all WASM state and the TS-side block buffer, release the sha3 exclusivity token. Idempotent. |
 
@@ -244,7 +245,7 @@ construct a new instance if you need to continue.
 
 ### SHAKE256
 
-Extendable-output function (XOF). Produces **variable-length** output — any
+Extendable-output function (XOF). Produces **variable-length** output, any
 number of bytes you request. 256-bit security level.
 
 > [!CAUTION]
@@ -268,7 +269,7 @@ class SHAKE256 {
 |--------|-------------|
 | `hash(msg, outputLength)` | One-shot: reset, absorb, squeeze. Safe on a dirty instance. |
 | `absorb(msg)` | Feed data into the sponge. Chainable. Throws if called after `squeeze()`. |
-| `squeeze(n)` | Pull `n` bytes of XOF output. Output is contiguous — `squeeze(a)` followed by `squeeze(b)` yields bytes `[0, a)` and `[a, a+b)` of the XOF stream. |
+| `squeeze(n)` | Pull `n` bytes of XOF output. Output is contiguous, `squeeze(a)` followed by `squeeze(b)` yields bytes `[0, a)` and `[a, a+b)` of the XOF stream. |
 | `reset()` | Return to a fresh, zeroed state. Chainable. Safe at any point. Does not release the sha3 exclusivity token. |
 | `dispose()` | Zero all WASM state and the TS-side block buffer, release the sha3 exclusivity token. Idempotent. |
 
@@ -282,8 +283,8 @@ construct a new instance if you need to continue.
 
 ## Incremental XOF API (`absorb` / `squeeze` / `reset`)
 
-For use cases where you need to pull output in multiple steps — key derivation,
-mask generation, protocol-specific domain separation — the SHAKE classes expose
+For use cases where you need to pull output in multiple steps, key derivation,
+mask generation, protocol-specific domain separation, the SHAKE classes expose
 a streaming interface alongside the one-shot `hash()`.
 
 ### State machine
@@ -295,9 +296,9 @@ a streaming interface alongside the one-shot `hash()`.
 | squeezing   | `squeeze()`, `hash()`, `reset()` |
 
 Calling `absorb()` while squeezing throws:
-`"SHAKE128: cannot absorb after squeeze — call reset() first"`
+`"SHAKE128: cannot absorb after squeeze, call reset() first"`
 
-`hash()` always resets before running — safe to call on a dirty instance.
+`hash()` always resets before running, safe to call on a dirty instance.
 
 ### Example
 
@@ -320,10 +321,62 @@ xof.dispose()
 
 ---
 
+## Streaming Classes
+
+`SHA3_256Stream`, `SHA3_512Stream`, `SHAKE128Stream`, and `SHAKE256Stream` mirror the one-shot `SHA3_256`, `SHA3_512`, `SHAKE128`, and `SHAKE256` surfaces for callers who cannot hold the full message in memory. Each takes input incrementally via `update()` and produces the digest from `finalize()`. Construction acquires the `sha3` WASM module exclusively; `finalize()` and `dispose()` both release it.
+
+Used internally by the v3 sign layer's `createRunningHash` factory for prehash and hybrid signature suites with `prehashAlgorithm` set to `'sha3-256'`, `'sha3-512'`, `'shake-128'`, or `'shake-256'`. See [signaturesuite.md](./signaturesuite).
+
+### SHA3_256Stream
+
+```typescript
+import { SHA3_256Stream } from 'leviathan-crypto'
+
+const h = new SHA3_256Stream()
+h.update(chunk1).update(chunk2)
+const digest = h.finalize()   // 32 bytes, disposes the instance
+```
+
+| Method | Description |
+|---|---|
+| `new SHA3_256Stream()` | Construct, acquire `sha3` exclusively. Throws if another stateful class currently owns the module. |
+| `.update(chunk)` | Absorb bytes. Returns `this` for chaining. Any chunk size accepted. |
+| `.finalize()` | Pad and squeeze the 32-byte digest, then dispose. Returns `Uint8Array`. |
+| `.dispose()` | Wipe buffers, release the `sha3` module. Idempotent. |
+
+### SHA3_512Stream
+
+Identical lifecycle to `SHA3_256Stream`; `finalize()` returns 64 bytes.
+
+### SHAKE128Stream
+
+```typescript
+import { SHAKE128Stream } from 'leviathan-crypto'
+
+const h = new SHAKE128Stream(64)  // outputLen bound at construction
+h.update(chunk1).update(chunk2)
+const out = h.finalize()           // exactly 64 bytes, disposes the instance
+```
+
+| Method | Description |
+|---|---|
+| `new SHAKE128Stream(outputLen)` | Construct with output length in bytes (`outputLen >= 1`, throws `RangeError` otherwise). |
+| `.update(chunk)` | Absorb bytes. Returns `this` for chaining. |
+| `.finalize()` | Pad and squeeze exactly `outputLen` bytes, then dispose. |
+| `.dispose()` | Wipe buffers, release the `sha3` module. Idempotent. |
+
+`outputLen` is fixed at construction time and `finalize()` returns exactly that many bytes. For multi-call squeeze (extract more output after partial reads, advance the sponge state across calls), use the static `SHAKE128` class with `absorb()` / `squeeze()` instead.
+
+### SHAKE256Stream
+
+Identical lifecycle to `SHAKE128Stream`. Larger sponge capacity (136-byte rate vs 168-byte SHAKE128 rate); slower per byte, higher security margin.
+
+---
+
 ## SHA3_256Hash
 
 Stateless SHA3-256 `HashFn` for Fortuna's accumulator and reseed slots. Plain
-`const` object — no instantiation, no `dispose()`.
+`const` object, no instantiation, no `dispose()`.
 
 Requires `init({ sha3: sha3Wasm })` (or the `keccak` alias). See
 [fortuna.md](./fortuna) for full usage with `Fortuna.create()`.
@@ -582,10 +635,10 @@ RangeError: outputLength must be >= 1 (got 0)
 ### SHAKE absorb after squeeze
 
 Calling `absorb()` after `squeeze()` has been called throws an `Error`. The sponge
-has been padded and finalized — further absorption is not meaningful.
+has been padded and finalized, further absorption is not meaningful.
 
 ```
-Error: SHAKE128: cannot absorb after squeeze — call reset() first
+Error: SHAKE128: cannot absorb after squeeze, call reset() first
 ```
 
 **Fix:** Call `reset()` to return the instance to a fresh state before absorbing
@@ -607,6 +660,13 @@ absorbs zero bytes and then squeezes.
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
 | [sha3_audit.md](./sha3_audit) | SHA-3 / Keccak implementation audit |
+
+---
+
+## See Also
+
+- [kmac.md](./kmac). SP 800-185 cSHAKE and KMAC classes built on this module: `CSHAKE128`, `CSHAKE256`, `KMAC128`, `KMAC256`, `KMACXOF128`, `KMACXOF256`.
+- [asm_sha3.md](./asm_sha3). WASM internals for the SHA-3 module, including the SP 800-185 AS exports.
 

@@ -18,13 +18,14 @@ Authenticated encryption in leviathan-crypto centers on four classes: `Seal`, `S
 
 These four form a natural progression by use case. Use `Seal` for data that fits in memory. Use `SealStream` and `OpenStream` for data arriving in chunks or too large to buffer. Use `SealStreamPool` for parallel chunked encryption across Web Workers. All four share the same wire format, so `OpenStream` can decrypt a `Seal` blob and vice versa.
 
-leviathan-crypto includes two cipher suites. A third suite wraps either with ML-KEM for post-quantum hybrid encryption.
+leviathan-crypto includes three symmetric cipher suites. A fourth suite wraps any of them with ML-KEM for post-quantum hybrid encryption.
 
 | Suite | Cipher | Tag | Modules |
 |---|---|---|---|
 | `SerpentCipher` | Serpent-256 CBC + HMAC-SHA-256 | 32 B | `serpent`, `sha2` |
 | `XChaCha20Cipher` | XChaCha20-Poly1305 | 16 B | `chacha20`, `sha2` |
-| `KyberSuite` | ML-KEM + inner cipher | depends | `kyber`, `sha3`, + inner |
+| `AESGCMSIVCipher` | AES-256-GCM-SIV (RFC 8452) | 16 B | `aes`, `sha2` |
+| `MlKemSuite` | ML-KEM + inner cipher | depends | `mlkem`, `sha3`, + inner |
 
 See [ciphersuite.md](./ciphersuite) for full cipher suite documentation.
 
@@ -51,7 +52,7 @@ The STREAM construction is based on [Hoang, Reyhanitabar, Rogaway, and Vizár (C
 >
 > This is safe because every validation error depends only on attacker-observable input lengths and never on secret-derived state. Distinguishing a validation throw from an auth failure gives an attacker no information they did not already have. Auth failures from `cipher.openChunk` remain terminal, as they are the crypto-path case.
 >
-> **`OpenStream.seek(index)` validates `index` before mutating state.** Indices that are not non-negative safe integers — `NaN`, `Infinity`, fractional, negative, or `> Number.MAX_SAFE_INTEGER` — throw `RangeError` without changing `counter`, so the caller can retry with a corrected index. The check uses `Number.isSafeInteger(index) && index >= 0` so values above `2^53 - 1` (where IEEE 754 doubles have integer gaps) are rejected directly rather than relying on a separate magnitude comparison. Backward seeks (`index < counter`) throw `'forward-only'` for the same reason (plaintext replay prevention). See `seek()` in the OpenStream API table.
+> **`OpenStream.seek(index)` validates `index` before mutating state.** Indices that are not non-negative safe integers, `NaN`, `Infinity`, fractional, negative, or `> Number.MAX_SAFE_INTEGER`, throw `RangeError` without changing `counter`, so the caller can retry with a corrected index. The check uses `Number.isSafeInteger(index) && index >= 0` so values above `2^53 - 1` (where IEEE 754 doubles have integer gaps) are rejected directly rather than relying on a separate magnitude comparison. Backward seeks (`index < counter`) throw `'forward-only'` for the same reason (plaintext replay prevention). See `seek()` in the OpenStream API table.
 >
 > **AEAD `encrypt()` is strict single-use.** `ChaCha20Poly1305.encrypt()` and `XChaCha20Poly1305.encrypt()` are terminal on any throw, including key and nonce length validation. A retry on the same instance always raises the single-use guard, never a fresh length error. This tightens the 2.0-beta semantics where length validation was recoverable. Always allocate a new AEAD per message.
 >
@@ -59,7 +60,7 @@ The STREAM construction is based on [Hoang, Reyhanitabar, Rogaway, and Vizár (C
 
 ### WASM Side-Channel Posture
 
-All cryptographic computation runs in WASM outside the JavaScript JIT. Serpent's bitsliced S-box implementation and ChaCha20's quarter-round construction are both branchless and table-free, which eliminates data-dependent timing variation at the algorithm level. WASM lacks hardware-level constant-time guarantees, so this provides stronger posture than pure JavaScript but weaker than native constant-time code. If timing side channels are your primary threat model, a native cryptographic library with verified constant-time guarantees is more appropriate.
+Serpent's bitsliced S-box implementation and ChaCha20's quarter-round construction are both branchless and table-free, eliminating data-dependent timing variation at the algorithm level. See [architecture.md §Where defense ends](./architecture#where-defense-ends) for the canonical WASM side-channel posture and threat-model boundaries.
 
 ---
 
@@ -67,7 +68,7 @@ All cryptographic computation runs in WASM outside the JavaScript JIT. Serpent's
 
 ### Header (20 bytes)
 
-Every stream begins with a 20-byte header:
+Every stream begins with a 20-byte header. The layout is identical across cipher suites:
 
 ```
 bytes:
@@ -76,11 +77,54 @@ bytes:
 17-19: chunk size as u24 big-endian
 ```
 
-**Format IDs:** `0x01` = XChaCha20-Poly1305, `0x02` = Serpent-256. KEM suites encode both the parameter set and inner cipher in a single byte. See [ciphersuite.md](./ciphersuite#kybersuite) for the full format enum table.
+| Format ID | Cipher | Wire format version |
+|---|---|---|
+| `0x02` | Serpent-256 | v2 |
+| `0x03` | XChaCha20-Poly1305 | v3 |
+| `0x04` | AES-256-GCM-SIV (RFC 8452) | v3 |
 
-The 16-byte nonce is a HKDF salt, not a direct cipher nonce. `XChaCha20Cipher` passes it to HChaCha20 for subkey derivation. `SerpentCipher` uses it as the HKDF-SHA-256 salt to derive 96 bytes of enc/mac/iv key material.
+The legacy XChaCha20 v2 format used `0x01`, which the parser now rejects as unknown. KEM suites encode both the parameter set and the inner cipher in the same byte. See [ciphersuite.md](./ciphersuite#mlkemsuite) for the full format enum table.
 
-The framed flag (bit 7) prefixes each chunk with a `u32be` length. Use framed mode for flat byte streams where chunks are concatenated without an external framing layer. Leave it off when the transport provides its own message boundaries such as WebSocket frames or IPC messages.
+The 16-byte nonce drives HKDF key derivation and HChaCha20 subkey derivation. It is not the cipher nonce directly. The framed flag (bit 7) prefixes each chunk with a `u32be` length. Use framed mode for flat byte streams where chunks concatenate without an external framing layer. Leave it off when the transport provides its own message boundaries, such as WebSocket frames or IPC messages.
+
+### XChaCha20 Preamble (52 bytes)
+
+The XChaCha20 v3 preamble carries the header and a 32-byte key commitment:
+
+```
+bytes:
+  0-19: header (20 bytes)
+ 20-51: key commitment (32 bytes)
+```
+
+The commitment is the second half of a 64-byte HKDF-SHA-256 output: bytes 0..32 feed HChaCha20 subkey derivation, bytes 32..64 are the commitment. `OpenStream` and `SealStreamPool` verify the commitment against the receiver's derived value in constant time before any chunk is processed. A wrong key fails fast with `AuthenticationError`, before Poly1305 is consulted. The discriminator string is `commitment-xchacha20`. This closes the Invisible Salamanders attack surface for XChaCha20 suites; see the [authenticator robustness section](../SECURITY#authenticator-robustness-key-committing-aead) in `SECURITY.md` for the threat model.
+
+The HKDF info string is `xchacha20-sealstream-v3` followed by the full 20-byte header. Tampering with `formatEnum`, the framed flag, the nonce, or `chunkSize` produces different derived keys, so the AEAD fails directly on the first chunk rather than relying on indirect detection through chunk-boundary mismatch.
+
+### Serpent Preamble (20 bytes)
+
+The Serpent v2 preamble is the header alone:
+
+```
+bytes:
+  0-19: header (20 bytes)
+```
+
+Serpent has no separate commitment field. HMAC-SHA-256 over the chunk authenticator is collision-resistant under SHA-256, which gives Serpent the same key-committing property natively.
+
+### AES-GCM-SIV Preamble (52 bytes)
+
+The AES-GCM-SIV v3 preamble carries the header and a 32-byte key commitment, identical in layout to XChaCha20:
+
+```
+bytes:
+  0-19: header (20 bytes)
+ 20-51: key commitment (32 bytes)
+```
+
+The commitment is the second half of a 64-byte HKDF-SHA-256 output: bytes 0..32 are the per-stream AES-GCM-SIV key (no subkey-derivation step, AES-GCM-SIV's nonce is 12 bytes, used directly per chunk; there is no HChaCha20 analog), bytes 32..64 are the commitment. `OpenStream` and `SealStreamPool` verify the commitment against the receiver's derived value in constant time before any chunk is processed. A wrong key fails fast with `AuthenticationError`, before AES-GCM-SIV is consulted. The discriminator string is `commitment-aes-gcm-siv`. This closes the Invisible Salamanders attack surface for AES-GCM-SIV, POLYVAL is not key-committing on its own (same posture as Poly1305).
+
+The HKDF info string is `aes-gcm-siv-sealstream-v3` followed by the full 20-byte header. Tampering with `formatEnum`, the framed flag, the nonce, or `chunkSize` produces different derived keys, so the AEAD fails directly on the first chunk rather than relying on indirect detection through chunk-boundary mismatch.
 
 ### Counter Nonce (12 bytes)
 
@@ -100,10 +144,10 @@ HKDF-SHA-256 derives cipher-specific key material from the master key and the ra
 
 | Cipher | HKDF info | Output | Structure |
 |---|---|---|---|
-| XChaCha20 | `xchacha20-sealstream-v2` | 32 B | HKDF → streamKey → HChaCha20 → subkey |
-| Serpent | `serpent-sealstream-v2` | 96 B | `enc_key[0:32] \| mac_key[32:64] \| iv_key[64:96]` |
+| XChaCha20 v3 | `xchacha20-sealstream-v3` `\|\|` header(20) | 64 B | `streamKey[0:32] \| commitment[32:64]`; streamKey feeds HChaCha20 → subkey |
+| Serpent v3 | `serpent-sealstream-v3` | 96 B | `enc_key[0:32] \| mac_key[32:64] \| iv_key[64:96]` |
 
-XChaCha20 performs an additional HChaCha20 subkey derivation step using the first 16 bytes of the nonce. The intermediate streamKey is wiped immediately after use.
+XChaCha20 v3 binds the full preamble header into the HKDF info string and emits 64 bytes. The first 32 bytes feed HChaCha20 subkey derivation; the second 32 bytes are the commitment that ends up in the preamble. The intermediate streamKey is wiped immediately after subkey derivation.
 
 Serpent derives three keys: an encryption key for CBC, a MAC key for HMAC-SHA-256, and an IV key for per-chunk IV derivation via `HMAC-SHA-256(iv_key, counterNonce)[0:16]`. The CBC IV is derived deterministically on both sides and never transmitted.
 
@@ -165,7 +209,7 @@ const ctLast = sealer.finalize(lastChunk)  // keys wiped
 
 | Parameter | Type | Description |
 |---|---|---|
-| `cipher` | `CipherSuite` | `XChaCha20Cipher`, `SerpentCipher`, or a `KyberSuite` instance. |
+| `cipher` | `CipherSuite` | `XChaCha20Cipher`, `SerpentCipher`, `AESGCMSIVCipher`, or a `MlKemSuite` instance. |
 | `key` | `Uint8Array` | Master key. Must be `cipher.keySize` bytes (32 for both symmetric suites). |
 | `opts.chunkSize` | `number` | Max plaintext bytes per chunk. Range: [1024, 16777215]. Default: 65536. |
 | `opts.framed` | `boolean` | Prepend `u32be` length prefix to each chunk. Default: false. |
@@ -187,7 +231,7 @@ import { XChaCha20Cipher } from 'leviathan-crypto/chacha20'
 import { chacha20Wasm }    from 'leviathan-crypto/chacha20/embedded'
 import { sha2Wasm }        from 'leviathan-crypto/sha2/embedded'
 
-// init already called — preamble, key, and ciphertext chunks received from sender
+// init already called, preamble, key, and ciphertext chunks received from sender
 const opener = new OpenStream(XChaCha20Cipher, key, preamble)
 
 const pt0    = opener.pull(ct0)
@@ -284,37 +328,37 @@ pool.destroy()
 
 ---
 
-### KyberSuite
+### MlKemSuite
 
-`KyberSuite` wraps an ML-KEM instance and an inner `CipherSuite` into a hybrid post-quantum construction. The result plugs into `Seal`, `SealStream`, `OpenStream`, and `SealStreamPool` identically to a symmetric suite.
+`MlKemSuite` wraps an ML-KEM instance and an inner `CipherSuite` into a hybrid post-quantum construction. The result plugs into `Seal`, `SealStream`, `OpenStream`, and `SealStreamPool` identically to a symmetric suite.
 
 ```typescript
 import { init, SealStream, OpenStream } from 'leviathan-crypto'
-import { KyberSuite, MlKem768 }         from 'leviathan-crypto/kyber'
+import { MlKemSuite, MlKem768 }         from 'leviathan-crypto/mlkem'
 import { XChaCha20Cipher }              from 'leviathan-crypto/chacha20'
-import { kyberWasm }    from 'leviathan-crypto/kyber/embedded'
+import { mlkemWasm }    from 'leviathan-crypto/mlkem/embedded'
 import { sha3Wasm }     from 'leviathan-crypto/sha3/embedded'
 import { chacha20Wasm } from 'leviathan-crypto/chacha20/embedded'
 import { sha2Wasm }     from 'leviathan-crypto/sha2/embedded'
 
-await init({ kyber: kyberWasm, sha3: sha3Wasm, chacha20: chacha20Wasm, sha2: sha2Wasm })
+await init({ mlkem: mlkemWasm, sha3: sha3Wasm, chacha20: chacha20Wasm, sha2: sha2Wasm })
 
-const suite = KyberSuite(new MlKem768(), XChaCha20Cipher)
+const suite = MlKemSuite(new MlKem768(), XChaCha20Cipher)
 const { encapsulationKey: ek, decapsulationKey: dk } = suite.keygen()
 
-// sender — encrypts with the public key
+// sender, encrypts with the public key
 const sealer   = new SealStream(suite, ek)
 const preamble = sealer.preamble  // 1108 bytes for MlKem768
 const ct0      = sealer.push(chunk0)
 const ctLast   = sealer.finalize(lastChunk)
 
-// recipient — decrypts with the private key
+// recipient, decrypts with the private key
 const opener = new OpenStream(suite, dk, preamble)
 const pt0    = opener.pull(ct0)
 const ptLast = opener.finalize(ctLast)
 ```
 
-See [kyber.md](./kyber) for key management, parameter set selection, and the full ML-KEM reference. See [ciphersuite.md](./ciphersuite#kybersuite) for format enum values and key derivation details.
+See [mlkem.md](./mlkem) for key management, parameter set selection, and the full ML-KEM reference. See [ciphersuite.md](./ciphersuite#mlkemsuite) for format enum values and key derivation details.
 
 ---
 
@@ -353,9 +397,11 @@ Never attempt to recover plaintext after an `AuthenticationError`. The stream la
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
 | [lexicon](./lexicon) | Glossary of cryptographic terms |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
-| [ciphersuite](./ciphersuite) | `SerpentCipher`, `XChaCha20Cipher`, `KyberSuite`, and the `CipherSuite` interface |
-| [kyber](./kyber) | ML-KEM key encapsulation, parameter sets, and key management |
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
+| [ciphersuite](./ciphersuite) | `SerpentCipher`, `XChaCha20Cipher`, `MlKemSuite`, and the `CipherSuite` interface |
+| [signing](./signing) | `Sign`, `SignStream`, `VerifyStream` (signature counterpart to this layer) |
+| [signaturesuite](./signaturesuite) | `SignatureSuite` and the shipped suite catalog (signature counterpart to `CipherSuite`) |
+| [mlkem](./mlkem) | ML-KEM key encapsulation, parameter sets, and key management |
 | [serpent](./serpent) | Serpent-256 raw primitives |
 | [chacha20](./chacha20) | ChaCha20 raw primitives |
 | [stream_audit](./stream_audit) | streaming AEAD composition audit |

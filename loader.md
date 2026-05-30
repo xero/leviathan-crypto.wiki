@@ -27,7 +27,7 @@ When you call [`init()`](./init), it delegates the work of obtaining and compili
 
 **Response / Promise\<Response\>.** Streaming compilation from an in-flight or deferred fetch.
 
-**Any other thenable (`PromiseLike<WasmSource>`).** The loader `await`s the thenable and recursively re-dispatches by the runtime type of the resolved value. `Promise<ArrayBuffer>`, `Promise<Uint8Array>`, `Promise<string>` (gzip+base64 blob), and even nested `Promise<Promise<Response>>` all work. Nesting is capped at depth 3 — deeper chains throw a `TypeError: thenable nesting too deep (max 3)`.
+**Any other thenable (`PromiseLike<WasmSource>`).** The loader `await`s the thenable and recursively re-dispatches by the runtime type of the resolved value. `Promise<ArrayBuffer>`, `Promise<Uint8Array>`, `Promise<string>` (gzip+base64 blob), and even nested `Promise<Promise<Response>>` all work. Nesting is capped at depth 3, deeper chains throw a `TypeError: thenable nesting too deep (max 3)`.
 
 All strategies produce the same result: a `WebAssembly.Instance` that the wrapper classes use to perform cryptographic operations.
 
@@ -124,13 +124,13 @@ import { init } from 'leviathan-crypto'
 import { serpentWasm } from 'leviathan-crypto/serpent/embedded'
 import { sha2Wasm } from 'leviathan-crypto/sha2/embedded'
 import { chacha20Wasm } from 'leviathan-crypto/chacha20/embedded'
-import { kyberWasm } from 'leviathan-crypto/kyber/embedded'
+import { mlkemWasm } from 'leviathan-crypto/mlkem/embedded'
 
 await init({
   serpent: serpentWasm,
   sha2: sha2Wasm,
   chacha20: chacha20Wasm,
-  kyber: kyberWasm
+  mlkem: mlkemWasm
 })
 ```
 
@@ -146,7 +146,7 @@ await init({
   serpent: new URL('https://cdn.example.com/wasm/serpent.wasm'),
   sha2: new URL('https://cdn.example.com/wasm/sha2.wasm'),
   chacha20: new URL('https://cdn.example.com/wasm/chacha20.wasm'),
-  kyber: new URL('https://cdn.example.com/wasm/kyber.wasm')
+  mlkem: new URL('https://cdn.example.com/wasm/mlkem.wasm')
 })
 
 // From a local /public folder
@@ -250,7 +250,8 @@ Every WASM instance receives a `WebAssembly.Memory` with exactly 3 pages (192 KB
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
 | [init](./init) | the public `init()` API that uses this loader |
 | [wasm](./wasm) | WebAssembly primer: modules, instances, and memory model |
+| [csp](./csp) | Content-Security-Policy directives per `WasmSource` loading strategy |
 

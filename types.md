@@ -267,7 +267,7 @@ Cipher-specific logic injected into `SealStream` and `OpenStream`.
 | `kemCtSize` | `number` | KEM ciphertext byte length appended to the header in the preamble. `0` for symmetric suites |
 | `tagSize` | `number` | Authentication tag size in bytes |
 | `padded` | `boolean` | Whether ciphertext includes padding (PKCS7 for CBC) |
-| `wasmChunkSize` | `number` | WASM buffer capacity for one padded chunk. `SealStreamPool.create()` validates `paddedFull ≤ wasmChunkSize` at startup for padded ciphers and throws `RangeError` if the check fails. `SerpentCipher`: 65552. `XChaCha20Cipher`: 65536. `KyberSuite` forwards from its inner cipher. |
+| `wasmChunkSize` | `number` | WASM buffer capacity for one padded chunk. `SealStreamPool.create()` validates `paddedFull ≤ wasmChunkSize` at startup for padded ciphers and throws `RangeError` if the check fails. `SerpentCipher`: 65552. `XChaCha20Cipher`: 65536. `MlKemSuite` forwards from its inner cipher. |
 | `wasmModules` | `readonly string[]` | Cipher-specific WASM modules used by pool workers and per-chunk operations (not transitive dependencies such as HKDF-SHA-256 used by `deriveKeys()`) |
 
 | Method | Signature | Description |
@@ -278,7 +278,7 @@ Cipher-specific logic injected into `SealStream` and `OpenStream`.
 | `wipeKeys` | `(keys) → void` | Zero derived key material |
 | `createPoolWorker` | `() → Worker` | Create a Web Worker for pool use. Default spawns a classic worker from a blob URL over a build-time IIFE; override via spread for strict-CSP environments. See [ciphersuite.md](./ciphersuite). |
 
-Implementations: `XChaCha20Cipher`, `SerpentCipher` (plain `const` objects, not classes), and `KyberSuite` (factory function returning a `CipherSuite`). See [ciphersuite.md](./ciphersuite).
+Implementations: `XChaCha20Cipher`, `SerpentCipher` (plain `const` objects, not classes), and `MlKemSuite` (factory function returning a `CipherSuite`). See [ciphersuite.md](./ciphersuite).
 
 > [!IMPORTANT]
 > All CipherSuite implementations use HKDF-SHA-256 in `deriveKeys()`. The stream layer requires
@@ -332,7 +332,7 @@ Structural interface satisfied by `MlKem512`, `MlKem768`, and `MlKem1024`. Used 
 
 ```typescript
 interface MlKemLike {
-  readonly params: KyberParams
+  readonly params: MlKemParams
   keygen(): { encapsulationKey: Uint8Array; decapsulationKey: Uint8Array }
   encapsulate(ek: Uint8Array): { ciphertext: Uint8Array; sharedSecret: Uint8Array }
   decapsulate(dk: Uint8Array, ct: Uint8Array): Uint8Array
@@ -356,7 +356,7 @@ interface KemEncapResult {
   readonly nextRootKey:  Uint8Array  // 32 bytes
   readonly sendChainKey: Uint8Array  // 32 bytes
   readonly recvChainKey: Uint8Array  // 32 bytes
-  readonly kemCt:        Uint8Array  // ML-KEM ciphertext — transmit in-band
+  readonly kemCt:        Uint8Array  // ML-KEM ciphertext, transmit in-band
 }
 ```
 
@@ -376,8 +376,8 @@ interface KemDecapResult {
 interface RatchetMessageHeader {
   readonly epoch:   number        // sender's epoch at seal time; starts 0, increments on ratchet step
   readonly counter: number        // KDFChain.n at seal time (post-step value, first message = 1)
-  readonly pn?:     number        // previous chain length — present only on the first message of a new epoch
-  readonly kemCt?:  Uint8Array    // ML-KEM ciphertext — present only on the first message of a new epoch (encap side)
+  readonly pn?:     number        // previous chain length, present only on the first message of a new epoch
+  readonly kemCt?:  Uint8Array    // ML-KEM ciphertext, present only on the first message of a new epoch (encap side)
 }
 ```
 
@@ -389,9 +389,9 @@ Return type of `SkippedKeyStore.resolve()`.
 
 ```typescript
 interface ResolveHandle {
-  readonly key: Uint8Array  // 32-byte message key — throws after settlement
-  commit():   void          // wipe key and mark settled — call on successful decrypt
-  rollback(): void          // return key to store and mark settled — call on auth failure
+  readonly key: Uint8Array  // 32-byte message key, throws after settlement
+  commit():   void          // wipe key and mark settled, call on successful decrypt
+  rollback(): void          // return key to store and mark settled, call on auth failure
 }
 ```
 
@@ -405,7 +405,7 @@ interface ResolveHandle {
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
 | [utils](./utils) | encoding utilities and `constantTimeEqual` for verifying MACs from `KeyedHash` |
 | [serpent](./serpent) | Serpent classes implement `Blockcipher`, `Streamcipher`, and `AEAD` |
 | [chacha20](./chacha20) | `XChaCha20Cipher` is a `CipherSuite` for `SealStream`/`OpenStream`/`Seal`; `Seal` provides one-shot AEAD over any `CipherSuite`; `ChaCha20`/`ChaCha20Poly1305`/`XChaCha20Poly1305` are stateless primitives |

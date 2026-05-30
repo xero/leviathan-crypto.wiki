@@ -24,7 +24,7 @@ Audit of the `leviathan-crypto` HKDF-SHA256 TypeScript implementation (pure comp
 | Conducted: | Week of 2026-03-25 |
 | Target: | `leviathan-crypto` TypeScript implementation (pure composition over HMAC) |
 | Spec: | RFC 5869 (HMAC-based Key Derivation Function, May 2010) |
-| Test vectors: | RFC 5869, Appendix A (Test Cases 1–3) |
+| Test vectors: | RFC 5869, Appendix A (Test Cases 1-3) |
 
 ---
 
@@ -41,7 +41,7 @@ Audit of the `leviathan-crypto` HKDF-SHA256 TypeScript implementation (pure comp
 
 ### 1.1 Extract Phase
 
-RFC 5869 §2.1 defines the extract step as a single HMAC call: `PRK = HMAC-Hash(salt, IKM)`. Salt becomes the HMAC key, and the input key material becomes the message. Here's our implementation (`hkdf.ts:38–42`):
+RFC 5869 §2.1 defines the extract step as a single HMAC call: `PRK = HMAC-Hash(salt, IKM)`. Salt becomes the HMAC key, and the input key material becomes the message. Here's our implementation (`hkdf.ts:38-42`):
 
 ```typescript
 extract(salt: Uint8Array | null, ikm: Uint8Array): Uint8Array {
@@ -79,7 +79,7 @@ T(N) = HMAC-Hash(PRK, T(N-1) || info || 0xN)
 OKM = T(1) || T(2) || ... || T(N), truncated to L bytes
 ```
 
-Here's how we implement it (`hkdf.ts:44–63`):
+Here's how we implement it (`hkdf.ts:44-63`):
 
 ```typescript
 expand(prk: Uint8Array, info: Uint8Array, length: number): Uint8Array {
@@ -132,7 +132,7 @@ The implementation exposes both individual phases and a combined one-shot:
 | `expand(prk, info, length)` | Expand only. PRK must be 32 bytes. |
 | `derive(ikm, salt, info, length)` | Combined: `expand(extract(salt, ikm), info, length)` |
 
-The `derive()` method (`hkdf.ts:67–69`) always calls Extract before Expand:
+The `derive()` method (`hkdf.ts:67-69`) always calls Extract before Expand:
 
 ```typescript
 derive(ikm, salt, info, length) {
@@ -165,7 +165,7 @@ return { bytes: derived };
 **HKDF parameters:**
 - IKM = masterKey (32 bytes, the stream encryption key)
 - Salt = nonce (16 bytes, random per stream, from the stream header)
-- Info = `"serpent-sealstream-v2"` (21-byte UTF-8 string)
+- Info = `"serpent-sealstream-v3"` (21-byte UTF-8 string)
 - L = 96 bytes (split into enc_key[0:32] + mac_key[32:64] + iv_key[64:96])
 
 The info field is a plain domain-separation string. The AEAD construction achieves position binding through the 12-byte counter nonce (HMAC covers `counterNonce ‖ u32be(aad_len) ‖ aad ‖ ciphertext`), not through the HKDF info. The CBC IV for each chunk derives deterministically: `HMAC-SHA-256(iv_key, counterNonce)[0:16]`.
@@ -179,20 +179,24 @@ Per-stream key derivation via `deriveKeys()`:
 
 ```typescript
 const hkdf = new HKDF_SHA256();
-const streamKey = hkdf.derive(masterKey, nonce, INFO, 32);
-// HChaCha20 subkey derivation, nonce[0:16] as XChaCha input
-const subkey = deriveSubkey(x, streamKey, padded);
-wipe(streamKey);
-return { bytes: subkey };
+const info = concat(INFO, header);                      // INFO || header(20)
+const okm  = hkdf.derive(masterKey, nonce, info, 64);
+const streamKey  = okm.subarray(0, 32);                 // view into okm
+const commitment = okm.slice(32, 64);                   // independent backing
+const subkey = deriveSubkey(x, streamKey, nonce);       // HChaCha20
+wipe(okm);                                              // zeros both halves; commitment safe
+return { bytes: subkey, commitment };
 ```
 
 **HKDF parameters:**
 - IKM = masterKey (32 bytes)
 - Salt = nonce (16 bytes, random per stream)
-- Info = `"xchacha20-sealstream-v2"` (23-byte UTF-8 string)
-- L = 32 bytes → streamKey → HChaCha20(streamKey, nonce[0:16]) → subkey
+- Info = `"xchacha20-sealstream-v3"` (23-byte UTF-8 string) || preamble header (20 bytes) = 43 bytes total
+- L = 64 bytes → bytes 0..32 = streamKey, bytes 32..64 = key commitment
 
-The intermediate `streamKey` is wiped immediately after HChaCha20 derivation. The final `subkey` is used for ChaCha20-Poly1305 AEAD per chunk with counter nonces.
+`streamKey` feeds HChaCha20 subkey derivation with the first 16 bytes of the stream nonce. `commitment` is written into the seal preamble and verified by `OpenStream` / `SealStreamPool` against the receiver's derived value in constant time before any chunk is decrypted; mismatch throws `AuthenticationError` with discriminator `commitment-xchacha20` before Poly1305 runs. This closes the Invisible Salamanders attack surface for XChaCha20 suites (Poly1305 alone is not key committing).
+
+The full 64-byte `okm` buffer is wiped after subkey derivation. The `streamKey` view shares backing with `okm` and zeros along with it; the `commitment` was copied via `slice()` into independent backing, so it survives the wipe and ends up in the preamble. The final `subkey` is used for ChaCha20-Poly1305 AEAD per chunk with counter nonces.
 
 #### SealStreamPool (`src/ts/stream/seal-stream-pool.ts`)
 
@@ -223,7 +227,7 @@ HKDF is pure TypeScript with no WASM buffers. All intermediate values live in Ja
 
 ### 1.6 TypeScript Wrapper Layer
 
-The HKDF_SHA256 class builds on HMAC_SHA256. Its constructor instantiates HMAC_SHA256, which calls `getExports()` → `getInstance('sha2')`. This call throws immediately if `init(['sha2'])` hasn't been called first. The HKDF class therefore cannot be instantiated before the library is initialized—a compile-time safety feature.
+The HKDF_SHA256 class builds on HMAC_SHA256. Its constructor instantiates HMAC_SHA256, which calls `getExports()` → `getInstance('sha2')`. This call throws immediately if `init(['sha2'])` hasn't been called first. The HKDF class therefore cannot be instantiated before the library is initialized, a compile-time safety feature.
 
 **Input validation:**
 
@@ -291,7 +295,7 @@ Test Case 3 specifically validates the null-salt path (32 zero bytes default) an
 
 Krawczyk's HKDF security proof ("Cryptographic Extraction and Key Derivation: The HKDF Scheme", 2010) splits into two independent guarantees. Extract takes potentially non-uniform input key material and produces a pseudorandom PRK, leveraging salt entropy (or the HMAC-Hash structure alone if salt is absent). Expand then uses the uniform PRK as a PRF key, generating computationally independent output blocks.
 
-In the stream layer, input key material often isn't uniform—passwords derived via scrypt or Argon2id, raw keyfiles, and other sources all violate uniformity assumptions. The Extract step costs just one HMAC call and provides defense-in-depth: it conditions the raw material before expansion. The implementation always calls Extract (via `derive()`), never skipping it. This is the correct approach.
+In the stream layer, input key material often isn't uniform, passwords derived via scrypt or Argon2id, raw keyfiles, and other sources all violate uniformity assumptions. The Extract step costs just one HMAC call and provides defense-in-depth: it conditions the raw material before expansion. The implementation always calls Extract (via `derive()`), never skipping it. This is the correct approach.
 
 ---
 
@@ -303,7 +307,7 @@ The `info` parameter in HKDF-Expand binds the derived key to its context. Two HK
 
 | Component | Value | Purpose |
 |-----------|-------|---------|
-| Info string | `"serpent-sealstream-v2"` | Distinguishes SerpentCipher from other HKDF uses |
+| Info string | `"serpent-sealstream-v3"` | Distinguishes SerpentCipher from other HKDF uses |
 | Salt (nonce) | 16 random bytes | Binds to this specific stream |
 
 Position binding is not in the HKDF info (as in v1) but in the AEAD construction: the 12-byte counter nonce (chunk index + final flag) is included in the HMAC input and CBC IV derivation.
@@ -312,10 +316,10 @@ Position binding is not in the HKDF info (as in v1) but in the AEAD construction
 
 | Component | Value | Purpose |
 |-----------|-------|---------|
-| Info string | `"xchacha20-sealstream-v2"` | Distinguishes XChaCha20Cipher from SerpentCipher and other uses |
+| Info string | `"xchacha20-sealstream-v3"` || preamble header(20) | Distinguishes XChaCha20Cipher from SerpentCipher and other uses; binds the full preamble |
 | Salt (nonce) | 16 random bytes | Binds to this specific stream |
 
-The two cipher suites use different info strings: `"serpent-sealstream-v2"` vs `"xchacha20-sealstream-v2"`. Even with the same master key and nonce, the derived keys diverge. The info field is a plain UTF-8 string—no structured binary fields, simpler than the v1 approach but equally secure. Position binding happens in the AEAD layer via the counter nonce, not in the HKDF info field.
+The two cipher suites use different info strings: `"serpent-sealstream-v3"` vs `"xchacha20-sealstream-v3"`. Even with the same master key and nonce, the derived keys diverge. Both info strings are plain UTF-8; XChaCha20 additionally appends the 20-byte preamble header (`formatEnum`, framed flag, nonce, `chunkSize`) to its info string so any header tampering produces different derived keys and the AEAD fails on the first chunk. Position binding happens in the AEAD layer via the counter nonce, not in the HKDF info field.
 
 ---
 
@@ -368,7 +372,7 @@ Each stream uses a unique random nonce as the HKDF salt, so each stream produces
 | Document | Description |
 | -------- | ----------- |
 | [index](./index) | Project Documentation index |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
 | [sha2_audit](./sha2_audit) | SHA-256 implementation audit |
 | [hmac_audit](./hmac_audit) | HMAC-SHA256 audit (HKDF builds on HMAC) |
 | [serpent_audit](./serpent_audit) | HKDF used in SerpentCipher [§2.4](./serpent_audit#24-serpentcipher-verify-then-decrypt-and-the-cryptographic-doom-principle) |

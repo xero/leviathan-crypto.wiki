@@ -24,7 +24,7 @@ thousand dollars of GPU hardware can test billions of PBKDF2-SHA256 candidates
 per second. bcrypt improves on this with a 4 KiB memory requirement that limits
 GPU parallelism, but 4 KiB is trivial by modern standards.
 
-Argon2 was the winner of the Password Hashing Competition (PHC, 2013–2015),
+Argon2 was the winner of the Password Hashing Competition (PHC, 2013-2015),
 selected from 24 submissions after two years of public analysis. It was designed
 specifically to be **memory-hard**: computing the hash requires not just CPU
 time but a large block of RAM that cannot be traded away. An attacker who tries
@@ -95,8 +95,8 @@ These align with OWASP and RFC 9106 recommendations:
 | INTERACTIVE | 19456 KiB | 2 | 1 | 32 | Login forms, session tokens |
 | SENSITIVE | 65536 KiB | 3 | 4 | 32 | Master passwords, high-value secrets |
 
-**INTERACTIVE** (~200–500 ms on modern hardware) is the right default for user
-login. **SENSITIVE** (~1–2 s, 64 MiB) is for situations where latency is
+**INTERACTIVE** (~200-500 ms on modern hardware) is the right default for user
+login. **SENSITIVE** (~1-2 s, 64 MiB) is for situations where latency is
 acceptable in exchange for significantly stronger resistance: master passwords,
 recovery keys, encryption keys derived from a passphrase.
 
@@ -114,7 +114,7 @@ import { constantTimeEqual } from 'leviathan-crypto';
 
 const argon2id = await loadArgon2idWasm();
 
-// Registration — hash and store
+// Registration, hash and store
 const salt = crypto.getRandomValues(new Uint8Array(16));
 const hash = argon2id({
   password:    new TextEncoder().encode(password),
@@ -128,7 +128,7 @@ const hash = argon2id({
 // Store hash, salt, and params together. Salt is not secret.
 db.store(userId, { hash, salt, passes: 2, memorySize: 19456, parallelism: 1 });
 
-// Verification — recompute and compare
+// Verification, recompute and compare
 const stored = db.load(userId);
 const candidate = argon2id({
   password:    new TextEncoder().encode(candidatePassword),
@@ -191,7 +191,7 @@ hkdf.dispose();
 
 const blob = Seal.encrypt(SerpentCipher, key, plaintext);
 
-// Store with blob — all required for decryption
+// Store with blob, all required for decryption
 const envelope = { blob, argonSalt };
 
 // ── Decrypt ──────────────────────────────────────────────────────────────────
@@ -299,7 +299,8 @@ xc2.dispose();
 | [sha2](./sha2) | HKDF-SHA256 for key expansion from Argon2id root keys |
 | [serpent](./serpent) | `SerpentCipher`: Serpent-256 cipher suite (use with `Seal` and Argon2id-derived keys) |
 | [authenticated encryption](./aead) | `Seal`, `SealStream`, `OpenStream`: cipher-agnostic AEAD APIs using a `CipherSuite` such as `SerpentCipher` or `XChaCha20Cipher` |
+| [signing](./signing) | `Sign`, `SignStream`, `VerifyStream`: scheme-agnostic signing layer |
+| [signaturesuite](./signaturesuite) | `SignatureSuite` interface and the shipped suite catalog (ML-DSA, SLH-DSA, Ed25519, ECDSA-P256, hybrids) |
 | [chacha20](./chacha20) | XChaCha20Poly1305: ChaCha20 authenticated encryption (pairs with Argon2id-derived keys) |
 | [utils](./utils) | `randomBytes` for generating salts, `constantTimeEqual` for hash verification |
-| [architecture](./architecture) | architecture overview, module relationships, buffer layouts, and build pipeline |
-
+| [architecture](./architecture) | Repository structure, build and CI, WASM modules, public API, test suite, and security posture |
